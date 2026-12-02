@@ -1,0 +1,33 @@
+provenance,analysis_section,dataset,column,count,mean,median,mode,mode_count,std,variance,q1,q3,iqr,min,max,skewness,kurtosis,candidates,sessions,mean_score,median_score,std_score,q1_score,q3_score,mean_events,mean_coverage_pct,high_risk_sessions,iqr_score,high_risk_pct,Valid N,IQR Outliers,Z-Score Outliers,Consensus,Median,IQR Lower,IQR Upper,Mean,Std
+REAL/EXTERNAL CSV (data/external/),descriptive_statistics,sessions,duration_mins,150.0,120.4,120.0,180.0,53.0,50.3662,2536.7517,60.0,180.0,120.0,60.0,180.0,-0.0126,-1.5838,,,,,,,,,,,,,,,,,,,,,
+REAL/EXTERNAL CSV (data/external/),descriptive_statistics,sessions,duration_seconds,150.0,7224.0,7200.0,10800.0,53.0,3021.9706,9132306.0403,3600.0,10800.0,7200.0,3600.0,10800.0,-0.0126,-1.5838,,,,,,,,,,,,,,,,,,,,,
+REAL/EXTERNAL CSV (data/external/),descriptive_statistics,sessions,duration_minutes,150.0,120.4,120.0,180.0,53.0,50.3662,2536.7517,60.0,180.0,120.0,60.0,180.0,-0.0126,-1.5838,,,,,,,,,,,,,,,,,,,,,
+REAL/EXTERNAL CSV (data/external/),descriptive_statistics,sessions,calculated_duration_seconds,150.0,7224.0,7200.0,10800.0,53.0,3021.9706,9132306.0403,3600.0,10800.0,7200.0,3600.0,10800.0,-0.0126,-1.5838,,,,,,,,,,,,,,,,,,,,,
+REAL/EXTERNAL CSV (data/external/),descriptive_statistics,events,duration_seconds,3747.0,2.1823,0.0,0.0,2737.0,4.2431,18.0039,0.0,2.0,2.0,0.0,15.0,1.806,1.8481,,,,,,,,,,,,,,,,,,,,,
+REAL/EXTERNAL CSV (data/external/),descriptive_statistics,events,confidence,3747.0,0.958,1.0,1.0,2737.0,0.0814,0.0066,0.97,1.0,0.03,0.7,1.0,-1.8158,1.9249,,,,,,,,,,,,,,,,,,,,,
+REAL/EXTERNAL CSV (data/external/),descriptive_statistics,events,severity,3747.0,0.3395,0.0,0.0,2737.0,0.6035,0.3642,0.0,1.0,1.0,0.0,2.0,1.5898,1.374,,,,,,,,,,,,,,,,,,,,,
+REAL/EXTERNAL CSV (data/external/),descriptive_statistics,scores,behavior_score,150.0,69.8533,70.0,81.0,6.0,17.7939,316.6226,55.25,86.0,30.75,40.0,100.0,-0.0177,-1.1873,,,,,,,,,,,,,,,,,,,,,
+REAL/EXTERNAL CSV (data/external/),descriptive_statistics,scores,attention_score,150.0,68.22,66.5,84.0,7.0,18.373,337.5687,51.0,84.75,33.75,40.0,100.0,0.1319,-1.3308,,,,,,,,,,,,,,,,,,,,,
+REAL/EXTERNAL CSV (data/external/),descriptive_statistics,scores,integrity_score,150.0,69.2,70.3,72.8,5.0,13.2943,176.7377,59.25,77.4,18.15,42.4,98.6,0.0014,-0.6658,,,,,,,,,,,,,,,,,,,,,
+REAL/EXTERNAL CSV (data/external/),department_comparison,,MECH,,,,,,,,,,,,,,,21.0,52.0,72.41,73.1,13.37,61.65,82.05,25.63,100.0,4.0,20.4,7.69,,,,,,,,,
+REAL/EXTERNAL CSV (data/external/),department_comparison,,CSE,,,,,,,,,,,,,,,17.0,31.0,69.76,69.4,12.52,64.4,79.2,24.06,100.0,3.0,14.8,9.68,,,,,,,,,
+REAL/EXTERNAL CSV (data/external/),department_comparison,,CIVIL,,,,,,,,,,,,,,,16.0,32.0,66.91,70.5,13.71,54.55,76.2,26.44,100.0,5.0,21.65,15.62,,,,,,,,,
+REAL/EXTERNAL CSV (data/external/),department_comparison,,ECE,,,,,,,,,,,,,,,18.0,35.0,66.03,65.6,12.86,56.9,73.4,23.49,100.0,4.0,16.5,11.43,,,,,,,,,
+REAL/EXTERNAL CSV (data/external/),outlier_summary,,Session Duration (min),,,,,,,,,,,,,,,,,,,,,,,,,,,150.0,0.0,0.0,0.0,120.0,-120.0,360.0,120.4,50.37
+REAL/EXTERNAL CSV (data/external/),outlier_summary,,Total Events,,,,,,,,,,,,,,,,,,,,,,,,,,,150.0,0.0,0.0,0.0,25.5,-8.5,57.5,24.98,9.14
+REAL/EXTERNAL CSV (data/external/),outlier_summary,,Suspicious Events,,,,,,,,,,,,,,,,,,,,,,,,,,,150.0,0.0,0.0,0.0,7.0,-3.5,16.5,6.73,3.21
+REAL/EXTERNAL CSV (data/external/),outlier_summary,,Integrity Score,,,,,,,,,,,,,,,,,,,,,,,,,,,150.0,0.0,0.0,0.0,70.3,32.02,104.63,69.2,13.29
+SYNTHETIC DEMO CSV (data/),descriptive_statistics,sessions,duration_seconds,100.0,3567.86,3587.0,3835.0,2.0,997.5428,995091.5762,2796.5,4349.75,1553.25,1826.0,5386.0,-0.0086,-1.0591,,,,,,,,,,,,,,,,,,,,,
+SYNTHETIC DEMO CSV (data/),descriptive_statistics,sessions,duration_minutes,100.0,59.4646,59.78,63.92,2.0,16.6261,276.4264,46.61,72.4975,25.8875,30.43,89.77,-0.0086,-1.059,,,,,,,,,,,,,,,,,,,,,
+SYNTHETIC DEMO CSV (data/),descriptive_statistics,sessions,duration_mins,100.0,59.4646,59.78,63.92,2.0,16.6261,276.4264,46.61,72.4975,25.8875,30.43,89.77,-0.0086,-1.059,,,,,,,,,,,,,,,,,,,,,
+SYNTHETIC DEMO CSV (data/),descriptive_statistics,sessions,calculated_duration_seconds,100.0,3567.862,3587.0,3835.0,2.0,997.545,995096.0256,2796.5,4349.75,1553.25,1826.0,5386.0,-0.0086,-1.0591,,,,,,,,,,,,,,,,,,,,,
+SYNTHETIC DEMO CSV (data/),descriptive_statistics,events,severity,452.0,1.0088,1.0,2.0,168.0,0.8579,0.7361,0.0,2.0,2.0,0.0,2.0,-0.017,-1.6431,,,,,,,,,,,,,,,,,,,,,
+SYNTHETIC DEMO CSV (data/),descriptive_statistics,scores,integrity_score,100.0,69.414,67.0,71.0,6.0,15.6237,244.1012,56.75,79.0,22.25,45.0,100.0,0.38,-0.8726,,,,,,,,,,,,,,,,,,,,,
+SYNTHETIC DEMO CSV (data/),department_comparison,,Group B,,,,,,,,,,,,,,,30.0,30.0,70.13,66.5,15.86,57.25,78.5,4.57,92.84,12.0,21.25,40.0,,,,,,,,,
+SYNTHETIC DEMO CSV (data/),department_comparison,,Group C,,,,,,,,,,,,,,,40.0,40.0,69.95,71.0,15.35,56.0,79.5,4.42,91.99,16.0,23.5,40.0,,,,,,,,,
+SYNTHETIC DEMO CSV (data/),department_comparison,,Group A,,,,,,,,,,,,,,,29.0,29.0,68.15,67.0,16.43,58.0,79.0,4.48,94.14,15.0,21.0,51.72,,,,,,,,,
+SYNTHETIC DEMO CSV (data/),department_comparison,,Unassigned,,,,,,,,,,,,,,,1.0,1.0,63.0,63.0,0.0,63.0,63.0,8.0,92.5,1.0,0.0,100.0,,,,,,,,,
+SYNTHETIC DEMO CSV (data/),outlier_summary,,Session Duration (min),,,,,,,,,,,,,,,,,,,,,,,,,,,100.0,0.0,0.0,0.0,59.78,7.78,111.33,59.46,16.63
+SYNTHETIC DEMO CSV (data/),outlier_summary,,Total Events,,,,,,,,,,,,,,,,,,,,,,,,,,,100.0,0.0,0.0,0.0,5.0,-5.5,14.5,4.52,2.38
+SYNTHETIC DEMO CSV (data/),outlier_summary,,Suspicious Events,,,,,,,,,,,,,,,,,,,,,,,,,,,100.0,0.0,1.0,0.0,2.0,-3.5,8.5,2.61,1.68
+SYNTHETIC DEMO CSV (data/),outlier_summary,,Integrity Score,,,,,,,,,,,,,,,,,,,,,,,,,,,100.0,0.0,0.0,0.0,67.0,23.38,112.38,69.41,15.62

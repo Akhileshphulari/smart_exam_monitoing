@@ -16,73 +16,20 @@ import streamlit as st
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 
-from src.data_loader import load_all_datasets
-from src.preprocessing import run_pipeline
+from src.data_loader import get_session_platform_data
 from src.session_analysis import get_session_kpis, compute_session_metrics
 from src.event_analysis import analyze_event_distributions, analyze_hourly_patterns
+from src.stitch_ui import inject_stitch_theme_css, style_stitch_plotly
 
 st.set_page_config(page_title="Overview | ExamGuard", page_icon="📊", layout="wide")
+inject_stitch_theme_css()
 
-# ---------- Dark Navy Theme ----------
-st.markdown("""
-<style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-    html, body, [class*="css"] { font-family: 'Inter', sans-serif; }
-    .stApp { background-color: #0a0e27; color: #e2e8f0; }
-    section[data-testid="stSidebar"] { background: linear-gradient(180deg, #0a0e27 0%, #131842 100%) !important; }
-    section[data-testid="stSidebar"] * { color: #e2e8f0 !important; }
-    h1, h2, h3, h4, h5, h6 { color: #ffffff !important; }
-    .kpi-card {
-        background: linear-gradient(135deg, #1a1f4e 0%, #252b6a 100%);
-        border: 1px solid #3b3f7a; border-radius: 16px; padding: 20px 22px;
-        box-shadow: 0 4px 20px rgba(0,0,0,0.3);
-    }
-    .kpi-title { font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.6px; color: #8b92c4; margin-bottom: 6px; }
-    .kpi-value { font-size: 1.85rem; font-weight: 700; color: #ffffff; margin-bottom: 4px; }
-    .kpi-delta { font-size: 0.82rem; font-weight: 500; }
-    .content-card {
-        background: #111538; border: 1px solid #2a2f5e; border-radius: 14px;
-        padding: 22px 24px; margin-bottom: 20px;
-        box-shadow: 0 2px 12px rgba(0,0,0,0.25);
-    }
-    .content-card-title { font-size: 1.1rem; font-weight: 700; color: #ffffff; margin-bottom: 4px; }
-    .content-card-subtitle { font-size: 0.85rem; color: #7b83b5; margin-bottom: 16px; }
-    .insight-item {
-        padding: 12px 16px; border-radius: 8px; background: #151a42;
-        border-left: 4px solid #6366f1; margin-bottom: 10px; font-size: 0.88rem; color: #c5cae8;
-    }
-    [data-testid="stMetricValue"] { color: #ffffff !important; }
-    [data-testid="stMetricLabel"] { color: #8b92c4 !important; }
-</style>
-""", unsafe_allow_html=True)
-
-
-@st.cache_data(ttl=600)
-def load_data():
-    if "pipeline_data" in st.session_state and "raw_data" in st.session_state:
-        return st.session_state["raw_data"], st.session_state["pipeline_data"]
-    raw = load_all_datasets()
-    pipeline = run_pipeline(raw)
-    return raw, pipeline
-
-
-def apply_dark_theme(fig, height=340):
-    fig.update_layout(
-        font=dict(family="Inter, sans-serif", size=12, color="#c5cae8"),
-        plot_bgcolor="#111538", paper_bgcolor="#111538",
-        margin=dict(t=30, b=25, l=35, r=20), height=height,
-        hoverlabel=dict(bgcolor="#1a1f4e", font_size=12, font_family="Inter", font_color="#ffffff")
-    )
-    fig.update_xaxes(showgrid=True, gridwidth=1, gridcolor="#1e2454", linecolor="#3b3f7a")
-    fig.update_yaxes(showgrid=True, gridwidth=1, gridcolor="#1e2454", linecolor="#3b3f7a")
-    return fig
-
-
+apply_dark_theme = style_stitch_plotly
 RISK_PALETTE = {"High": "#ef4444", "Medium": "#f59e0b", "Low": "#10b981", "Unknown": "#6b7280"}
 
 # ---------- Load Data ----------
 try:
-    raw_data, pipeline_data = load_data()
+    raw_data, pipeline_data, _ = get_session_platform_data(st.session_state)
 except Exception as e:
     st.error(f"Error loading datasets: {e}")
     st.info("Ensure CSV files exist in the `data/` directory.")
@@ -148,7 +95,7 @@ with c1:
         fig_donut.update_traces(textposition='inside', textinfo='percent+label',
                                 marker=dict(line=dict(color='#111538', width=2)))
         apply_dark_theme(fig_donut, height=280)
-        st.plotly_chart(fig_donut, use_container_width=True)
+        st.plotly_chart(fig_donut, width="stretch")
     else:
         st.info("Risk data not available.")
     st.markdown("</div>", unsafe_allow_html=True)
@@ -165,7 +112,7 @@ with c2:
                            annotation=dict(font_color="#10b981"))
         fig_hist.update_layout(showlegend=False, xaxis_title="Integrity Score", yaxis_title="Sessions")
         apply_dark_theme(fig_hist, height=280)
-        st.plotly_chart(fig_hist, use_container_width=True)
+        st.plotly_chart(fig_hist, width="stretch")
     else:
         st.info("Scores data not available.")
     st.markdown("</div>", unsafe_allow_html=True)
@@ -180,7 +127,7 @@ with c3:
         fig_trend.update_layout(xaxis=dict(tickmode="linear", tick0=0, dtick=2),
                                 xaxis_title="Hour (24h)", yaxis_title="Events")
         apply_dark_theme(fig_trend, height=280)
-        st.plotly_chart(fig_trend, use_container_width=True)
+        st.plotly_chart(fig_trend, width="stretch")
     else:
         st.info("No temporal event data available.")
     st.markdown("</div>", unsafe_allow_html=True)
@@ -198,7 +145,7 @@ with d1:
         fig_bar.update_traces(texttemplate="%{text}%", textposition="outside")
         fig_bar.update_layout(showlegend=False, xaxis_title="Event Type", yaxis_title="Count")
         apply_dark_theme(fig_bar, height=300)
-        st.plotly_chart(fig_bar, use_container_width=True)
+        st.plotly_chart(fig_bar, width="stretch")
     st.markdown("</div>", unsafe_allow_html=True)
 
 with d2:
@@ -213,7 +160,7 @@ with d2:
         st.progress(passed / max(total, 1), text=f"{passed}/{total} checks passed")
         checks_df = dq.get("checks_table", pd.DataFrame())
         if not checks_df.empty:
-            st.dataframe(checks_df, use_container_width=True, hide_index=True, height=250)
+            st.dataframe(checks_df, width="stretch", hide_index=True, height=250)
     else:
         st.info("Run preprocessing pipeline to generate quality report.")
     st.markdown("</div>", unsafe_allow_html=True)

@@ -1,0 +1,21 @@
+session_id,candidate_id,exam_id,start_time,end_time,duration_seconds,status,integrity_score,risk_level,risk_level_normalized,baseline_spec_65_80,sprint5_spec_50_80,raw_tab_switches,raw_focus_losses,raw_face_absences,raw_unusual_events,raw_data_quality_gaps,weighted_risk_score,weighted_model_risk_category,matches_baseline_spec_65_80,is_s010_exception,gt_face_absent_checks,gt_detection_unavailable_checks
+S047,C047,EX03,2026-10-20 12:33:55,2026-10-20 13:05:59,1924.0,interrupted,47.0,High,High,High,High,0,0,0,0,0.0,0.0,Low,True,False,0,0
+S091,C091,EX03,2026-10-20 12:28:54,2026-10-20 13:39:56,4262.0,interrupted,54.0,High,High,High,Medium,0,0,0,0,0.0,0.0,Low,True,False,0,0
+S027,C027,EX03,2026-10-20 12:13:09,2026-10-20 12:47:54,2085.0,interrupted,58.0,High,High,High,Medium,2,2,0,4,0.0,31.43,Low,True,False,1,1
+S093,C093,EX01,2026-10-20 15:44:00,2026-10-20 16:50:26,3986.0,interrupted,59.0,High,High,High,Medium,3,0,0,3,0.0,23.57,Low,True,False,0,0
+S061,C061,EX01,2026-10-20 16:22:48,2026-10-20 17:52:34,5386.0,interrupted,61.0,High,High,High,Medium,1,0,1,2,0.0,17.38,Low,True,False,0,0
+S064,C064,EX04,2026-10-20 16:44:24,2026-10-20 17:38:47,3263.0,interrupted,61.0,High,High,High,Medium,0,0,1,1,0.0,9.52,Low,True,False,1,0
+S020,C020,EX04,2026-10-20 12:36:11,2026-10-20 13:13:03,2212.0,interrupted,62.0,High,High,High,Medium,3,1,1,5,0.0,40.95,Medium,True,False,1,0
+S034,C034,EX02,2026-10-20 13:26:12,2026-10-20 14:29:45,3813.0,interrupted,64.0,High,High,High,Medium,1,0,1,2,0.0,17.38,Low,True,False,1,0
+S002,C002,EX02,2026-10-20 15:11:29,2026-10-20 15:53:28,2519.0,interrupted,66.0,Medium,Medium,Medium,Medium,2,1,1,4,0.0,33.1,Medium,True,False,1,0
+S013,C013,EX01,2026-10-20 14:53:09,2026-10-20 15:56:29,3800.0,interrupted,66.0,Medium,Medium,Medium,Medium,3,1,1,5,0.0,40.95,Medium,True,False,1,0
+S010,C010,EX02,2026-10-20 09:45:12,2026-10-20 10:57:31,4339.0,interrupted,69.4,High,High,Medium,Medium,2,1,0,3,0.0,23.57,Low,False,True,1,0
+S049,C049,EX01,2026-10-20 14:25:24,2026-10-20 15:44:42,4758.0,interrupted,71.0,Medium,Medium,Medium,Medium,3,1,0,4,0.0,31.43,Low,True,False,0,0
+S008,C008,EX04,2026-10-20 14:34:44,2026-10-20 15:44:38,4194.0,interrupted,73.0,Medium,Medium,Medium,Medium,1,0,1,2,0.0,17.38,Low,True,False,1,0
+S032,C032,EX04,2026-10-20 10:49:04,2026-10-20 11:52:17,3793.0,interrupted,77.0,Medium,Medium,Medium,Medium,0,0,1,1,0.0,9.52,Low,True,False,1,0
+S074,C074,EX02,2026-10-20 10:02:21,2026-10-20 11:15:42,4401.0,interrupted,77.0,Medium,Medium,Medium,Medium,2,0,0,2,0.0,15.71,Low,True,False,0,0
+S086,C086,EX02,2026-10-20 14:36:07,2026-10-20 15:32:53,3406.0,interrupted,86.0,Low,Low,Low,Low,1,1,1,3,0.0,25.24,Low,True,False,1,1
+S097,C097,EX01,2026-10-20 10:54:59,2026-10-20 11:45:32,3033.0,interrupted,92.0,Low,Low,Low,Low,2,2,1,5,0.0,40.95,Medium,True,False,1,0
+S065,C065,EX01,2026-10-20 12:17:12,2026-10-20 13:12:17,3305.0,interrupted,94.0,Low,Low,Low,Low,3,1,1,5,0.0,40.95,Medium,True,False,1,0
+S078,C078,EX02,2026-10-20 10:48:54,2026-10-20 11:28:34,2380.0,interrupted,97.0,Low,Low,Low,Low,0,2,0,2,0.0,15.71,Low,True,False,1,0
+S007,C007,EX03,2026-10-20 09:41:15,2026-10-20 10:58:05,4610.0,interrupted,97.0,Low,Low,Low,Low,1,1,2,4,0.0,34.76,Medium,True,False,2,0

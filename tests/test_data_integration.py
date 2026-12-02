@@ -19,6 +19,7 @@ sys.path.insert(0, str(BASE_DIR))
 from src.data_integration import (
     DataIntegrationPipeline,
     get_integrated_datasets,
+    DEFAULT_FALLBACK_DIR,
     EVENT_TAXONOMY_MAP,
     SEVERITY_TIER_MAP
 )
@@ -33,7 +34,7 @@ class TestDataIntegration(unittest.TestCase):
     def setUp(self):
         self.pipeline = DataIntegrationPipeline()
         self.external_dir = BASE_DIR / "data" / "external"
-        self.fallback_dir = BASE_DIR / "data" / "fallback"
+        self.fallback_dir = DEFAULT_FALLBACK_DIR
 
     def test_external_dataset_ingestion(self):
         """Test ingestion of external Exam-monitoring-main datasets."""

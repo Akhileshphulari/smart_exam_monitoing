@@ -15,75 +15,27 @@ import streamlit as st
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 
-from src.data_loader import load_all_datasets
-from src.preprocessing import run_pipeline
+from src.data_loader import get_session_platform_data
 from src.event_analysis import (
     analyze_event_distributions,
     analyze_event_severities,
-    analyze_hourly_patterns
+    analyze_hourly_patterns,
 )
+from src.stitch_ui import inject_stitch_theme_css, render_stitch_hero, style_stitch_plotly
 
 st.set_page_config(page_title="Sprint 4 - Event Analysis | ExamGuard", page_icon="📡", layout="wide")
+inject_stitch_theme_css()
+apply_dark_theme = style_stitch_plotly
 
-# Dark Navy Theme
-st.markdown("""
-<style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-    html, body, [class*="css"] { font-family: 'Inter', sans-serif; }
-    .stApp { background-color: #0a0e27; color: #e2e8f0; }
-    section[data-testid="stSidebar"] { background: linear-gradient(180deg, #0a0e27 0%, #131842 100%) !important; }
-    section[data-testid="stSidebar"] * { color: #e2e8f0 !important; }
-    h1, h2, h3, h4, h5, h6 { color: #ffffff !important; }
-    .kpi-card {
-        background: linear-gradient(135deg, #1a1f4e 0%, #252b6a 100%);
-        border: 1px solid #3b3f7a; border-radius: 16px; padding: 20px 22px;
-        box-shadow: 0 4px 20px rgba(0,0,0,0.3);
-    }
-    .kpi-title { font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.6px; color: #8b92c4; margin-bottom: 6px; }
-    .kpi-value { font-size: 1.85rem; font-weight: 700; color: #ffffff; margin-bottom: 4px; }
-    .kpi-delta { font-size: 0.82rem; font-weight: 500; }
-    .content-card {
-        background: #111538; border: 1px solid #2a2f5e; border-radius: 14px;
-        padding: 22px 24px; margin-bottom: 20px;
-        box-shadow: 0 2px 12px rgba(0,0,0,0.25);
-    }
-    .content-card-title { font-size: 1.1rem; font-weight: 700; color: #ffffff; margin-bottom: 4px; }
-    .content-card-subtitle { font-size: 0.85rem; color: #7b83b5; margin-bottom: 16px; }
-    [data-testid="stMetricValue"] { color: #ffffff !important; }
-    [data-testid="stMetricLabel"] { color: #8b92c4 !important; }
-</style>
-""", unsafe_allow_html=True)
+render_stitch_hero(
+    kicker="MODULE 04 // SPRINT 4 TELEMETRY",
+    title="Sprint 4: Event Distribution Analysis",
+    subtitle="Frequency of Tab Switches, Focus Losses, Face Absences, Reconnections, and Severity Breakdown",
+    right_badges=[("Normalized Taxonomy", "st-pill-cyan")],
+)
 
-def apply_dark_theme(fig, height=340):
-    fig.update_layout(
-        font=dict(family="Inter, sans-serif", size=12, color="#c5cae8"),
-        plot_bgcolor="#111538", paper_bgcolor="#111538",
-        margin=dict(t=30, b=25, l=35, r=20), height=height,
-        hoverlabel=dict(bgcolor="#1a1f4e", font_size=12, font_family="Inter", font_color="#ffffff")
-    )
-    fig.update_xaxes(showgrid=True, gridwidth=1, gridcolor="#1e2454", linecolor="#3b3f7a")
-    fig.update_yaxes(showgrid=True, gridwidth=1, gridcolor="#1e2454", linecolor="#3b3f7a")
-    return fig
-
-# Header
-st.markdown("""
-<div style="background: linear-gradient(135deg, #1a1f4e 0%, #252b6a 100%); border: 1px solid #3b3f7a; border-radius: 14px; padding: 20px 24px; margin-bottom: 24px;">
-    <h1 style="margin:0; font-size:1.55rem; font-weight:700; color:#ffffff !important;">Sprint 4: Event Distribution Analysis</h1>
-    <p style="margin:4px 0 0 0; font-size:0.88rem; color:#7b83b5;">
-        Frequency of Tab Switches, Focus Losses, Face Absences, Reconnections, and Severity Breakdown
-    </p>
-</div>
-""", unsafe_allow_html=True)
-
-@st.cache_data(ttl=600)
-def get_clean_events():
-    if "pipeline_data" in st.session_state:
-        return st.session_state["pipeline_data"]["events"]
-    raw = load_all_datasets()
-    pipeline = run_pipeline(raw)
-    return pipeline["events"]
-
-events = get_clean_events()
+_, _ev_pipeline, _ = get_session_platform_data(st.session_state)
+events = _ev_pipeline["events"]
 
 # 1. Event Distribution Analysis
 dist_res = analyze_event_distributions(events)
@@ -128,7 +80,7 @@ with c1:
         fig_bar.update_traces(texttemplate="%{text}%", textposition="outside")
         fig_bar.update_layout(showlegend=False, xaxis_title="Event Type", yaxis_title="Occurrences")
         apply_dark_theme(fig_bar, height=290)
-        st.plotly_chart(fig_bar, use_container_width=True)
+        st.plotly_chart(fig_bar, width="stretch")
     st.markdown("</div>", unsafe_allow_html=True)
 
 with c2:
@@ -147,7 +99,7 @@ with c2:
             hole=0.5
         )
         apply_dark_theme(fig_pie, height=290)
-        st.plotly_chart(fig_pie, use_container_width=True)
+        st.plotly_chart(fig_pie, width="stretch")
     st.markdown("</div>", unsafe_allow_html=True)
 
 # 3. Detailed Summary Table & Hourly Patterns
@@ -157,7 +109,7 @@ with t1:
     st.markdown("""<div class="content-card"><div class="content-card-title">Target Event Frequency Audit Table</div>
     <div class="content-card-subtitle">Mapped directly to requirement specifications</div>""", unsafe_allow_html=True)
     if "specific_summary_df" in dist_res:
-        st.dataframe(dist_res["specific_summary_df"], use_container_width=True, hide_index=True)
+        st.dataframe(dist_res["specific_summary_df"], width="stretch", hide_index=True)
     st.markdown("</div>", unsafe_allow_html=True)
 
 with t2:
@@ -165,7 +117,7 @@ with t2:
     <div class="content-card-subtitle">Distribution of telemetry by examination hour</div>""", unsafe_allow_html=True)
     hourly_df = analyze_hourly_patterns(events)
     if not hourly_df.empty:
-        st.dataframe(hourly_df, use_container_width=True, hide_index=True)
+        st.dataframe(hourly_df, width="stretch", hide_index=True)
     else:
         st.info("No temporal patterns found.")
     st.markdown("</div>", unsafe_allow_html=True)

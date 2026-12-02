@@ -1,0 +1,40 @@
+dataset,section,metric_or_category,raw_count,percentage,unique_payload_count,notes
+REAL/EXTERNAL CSV (data/external/),event_type_distribution,normal_activity,2737.0,73.05,2563,174 repeated heartbeats flagged (preserved)
+REAL/EXTERNAL CSV (data/external/),event_type_distribution,focus_lost,568.0,15.16,568,0 repeated heartbeats
+REAL/EXTERNAL CSV (data/external/),event_type_distribution,audio_detected,180.0,4.8,180,0 repeated heartbeats
+REAL/EXTERNAL CSV (data/external/),event_type_distribution,face_absent,129.0,3.44,129,0 repeated heartbeats
+REAL/EXTERNAL CSV (data/external/),event_type_distribution,multiple_faces,67.0,1.79,67,0 repeated heartbeats
+REAL/EXTERNAL CSV (data/external/),event_type_distribution,unauthorized_device,66.0,1.76,66,0 repeated heartbeats
+REAL/EXTERNAL CSV (data/external/),sprint3_audit_metric,total_raw_events,3747.0,,3573,All event rows preserved
+REAL/EXTERNAL CSV (data/external/),sprint3_audit_metric,unique_event_ids,3747.0,,3573,Distinct event_id count
+REAL/EXTERNAL CSV (data/external/),sprint3_audit_metric,unique_payload_events,3573.0,,3573,Excluding identical non-id payload repeats
+REAL/EXTERNAL CSV (data/external/),sprint3_audit_metric,same_second_timestamp_collisions,306.0,,3573,"Repeated (session_id, timestamp)"
+REAL/EXTERNAL CSV (data/external/),sprint3_audit_metric,same_ts_and_type_collisions,181.0,,3573,"Repeated (session_id, timestamp, event_type)"
+REAL/EXTERNAL CSV (data/external/),sprint3_audit_metric,repeated_heartbeat_events,174.0,,3573,Repeated normal/normal_activity payloads (NOT deleted)
+REAL/EXTERNAL CSV (data/external/),sprint3_audit_metric,non_heartbeat_ts_type_collisions,7.0,,3573,Non-normal collisions on identical second & type
+REAL/EXTERNAL CSV (data/external/),sprint3_audit_metric,missing_confidence_heartbeats_na,2737.0,,3573,Expected NaN on normal heartbeats
+REAL/EXTERNAL CSV (data/external/),sprint3_audit_metric,unexpected_missing_cells,0.0,,3573,Missing values outside heartbeat N/A confidence
+REAL/EXTERNAL CSV (data/external/),sprint3_audit_metric,invalid_unparseable_timestamps,0.0,,3573,Timestamp parse failures
+REAL/EXTERNAL CSV (data/external/),sprint3_audit_metric,window_out_of_order_events,0.0,,3573,"Events outside [start_time, end_time]"
+REAL/EXTERNAL CSV (data/external/),sprint3_audit_metric,raw_unsorted_intra_sessions,150.0,,3573,Sessions out of chronological row sequence in raw CSV
+REAL/EXTERNAL CSV (data/external/),sprint3_audit_metric,intra_session_seq_violations,3200.0,,3573,Events appearing earlier than prior row in raw session
+REAL/EXTERNAL CSV (data/external/),sprint3_audit_metric,chi2_uniformity_stat,8857.7702,,3573,"df=5, p=0.0"
+SYNTHETIC DEMO CSV (data/),event_type_distribution,normal_activity,164.0,36.28,164,0 repeated heartbeats flagged (preserved)
+SYNTHETIC DEMO CSV (data/),event_type_distribution,tab_switch,113.0,25.0,113,0 repeated heartbeats
+SYNTHETIC DEMO CSV (data/),event_type_distribution,focus_lost,93.0,20.58,93,0 repeated heartbeats
+SYNTHETIC DEMO CSV (data/),event_type_distribution,face_absent,55.0,12.17,55,0 repeated heartbeats
+SYNTHETIC DEMO CSV (data/),event_type_distribution,reconnection,27.0,5.97,27,0 repeated heartbeats
+SYNTHETIC DEMO CSV (data/),sprint3_audit_metric,total_raw_events,452.0,,452,All event rows preserved
+SYNTHETIC DEMO CSV (data/),sprint3_audit_metric,unique_event_ids,452.0,,452,Distinct event_id count
+SYNTHETIC DEMO CSV (data/),sprint3_audit_metric,unique_payload_events,452.0,,452,Excluding identical non-id payload repeats
+SYNTHETIC DEMO CSV (data/),sprint3_audit_metric,same_second_timestamp_collisions,0.0,,452,"Repeated (session_id, timestamp)"
+SYNTHETIC DEMO CSV (data/),sprint3_audit_metric,same_ts_and_type_collisions,0.0,,452,"Repeated (session_id, timestamp, event_type)"
+SYNTHETIC DEMO CSV (data/),sprint3_audit_metric,repeated_heartbeat_events,0.0,,452,Repeated normal/normal_activity payloads (NOT deleted)
+SYNTHETIC DEMO CSV (data/),sprint3_audit_metric,non_heartbeat_ts_type_collisions,0.0,,452,Non-normal collisions on identical second & type
+SYNTHETIC DEMO CSV (data/),sprint3_audit_metric,missing_confidence_heartbeats_na,0.0,,452,Expected NaN on normal heartbeats
+SYNTHETIC DEMO CSV (data/),sprint3_audit_metric,unexpected_missing_cells,0.0,,452,Missing values outside heartbeat N/A confidence
+SYNTHETIC DEMO CSV (data/),sprint3_audit_metric,invalid_unparseable_timestamps,0.0,,452,Timestamp parse failures
+SYNTHETIC DEMO CSV (data/),sprint3_audit_metric,window_out_of_order_events,0.0,,452,"Events outside [start_time, end_time]"
+SYNTHETIC DEMO CSV (data/),sprint3_audit_metric,raw_unsorted_intra_sessions,79.0,,452,Sessions out of chronological row sequence in raw CSV
+SYNTHETIC DEMO CSV (data/),sprint3_audit_metric,intra_session_seq_violations,255.0,,452,Events appearing earlier than prior row in raw session
+SYNTHETIC DEMO CSV (data/),sprint3_audit_metric,chi2_uniformity_stat,123.9735,,452,"df=4, p=0.0"

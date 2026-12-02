@@ -10,78 +10,95 @@ Optimized with vectorized feature extraction for rapid execution on large datase
 from typing import Dict, List, Tuple
 import pandas as pd
 import numpy as np
-from scipy import stats as scipy_stats
 
 
 def build_outlier_feature_matrix(sessions: pd.DataFrame, events: pd.DataFrame, scores: pd.DataFrame) -> pd.DataFrame:
     """
     Constructs a normalized feature matrix per session for statistical outlier analysis:
-    - duration_seconds / duration_minutes
+    - duration_minutes
     - total_event_count
     - tab_switch_count
-    - face_absent_count
+    - face_absence_count
     - focus_lost_count
-    - integrity_score
+    - audio_detected_count
+    - multiple_faces_count
+    - unauthorized_device_count
+    - suspicious_activity_count
+    - integrity_score (preserved as NaN when missing rather than imputed)
     """
+    expected_cols = [
+        "session_id", "candidate_id", "duration_minutes", "total_event_count",
+        "tab_switch_count", "face_absence_count", "focus_lost_count",
+        "audio_detected_count", "multiple_faces_count", "unauthorized_device_count",
+        "suspicious_activity_count", "integrity_score",
+    ]
     if sessions.empty:
-        return pd.DataFrame(columns=[
-            "session_id", "candidate_id", "duration_minutes", "total_event_count",
-            "tab_switch_count", "face_absent_count", "face_not_visible_count",
-            "face_absence_count", "focus_lost_count", "suspicious_activity_count", "integrity_score"
-        ])
+        return pd.DataFrame(columns=expected_cols)
 
     df = sessions[["session_id", "candidate_id"]].drop_duplicates(subset=["session_id"]).copy()
-    df["session_id"] = df["session_id"].astype(str)
-    df["candidate_id"] = df["candidate_id"].astype(str)
-    
+    df["session_id"] = df["session_id"].astype(str).str.strip()
+    df["candidate_id"] = df["candidate_id"].astype(str).str.strip()
+
     # Duration in minutes
     if "duration_seconds" in sessions.columns:
-        df["duration_minutes"] = (pd.to_numeric(sessions["duration_seconds"], errors="coerce") / 60.0).round(2).fillna(0)
+        df["duration_minutes"] = (pd.to_numeric(sessions["duration_seconds"], errors="coerce") / 60.0).round(2)
     elif "duration_mins" in sessions.columns:
-        df["duration_minutes"] = pd.to_numeric(sessions["duration_mins"], errors="coerce").round(2).fillna(0)
+        df["duration_minutes"] = pd.to_numeric(sessions["duration_mins"], errors="coerce").round(2)
     else:
-        df["duration_minutes"] = 0.0
-        
-    # Vectorized event metrics
+        df["duration_minutes"] = np.nan
+
+    count_cols = [
+        "total_event_count", "tab_switch_count", "face_absence_count",
+        "focus_lost_count", "audio_detected_count", "multiple_faces_count",
+        "unauthorized_device_count",
+    ]
+    # Vectorized event metrics supporting both normalized and raw external taxonomies
     if not events.empty and "session_id" in events.columns and "event_type" in events.columns:
         ev = events.copy()
-        ev["session_id"] = ev["session_id"].astype(str)
-        ev["_tab"] = (ev["event_type"] == "tab_switch").astype(int)
-        ev["_absent"] = (ev["event_type"] == "face_absent").astype(int)
-        ev["_not_vis"] = (ev["event_type"].isin(["face_not_visible", "left_seat"])).astype(int)
-        ev["_focus"] = (ev["event_type"].isin(["focus_lost", "looking_away"])).astype(int)
+        ev["session_id"] = ev["session_id"].astype(str).str.strip()
+        ev_type = ev["event_type"].astype(str).str.lower().str.strip()
+        ev["_tab"] = ev_type.isin(["tab_switch", "tab_switching"]).astype(int)
+        ev["_face"] = ev_type.isin(["face_absent", "face_not_visible", "left_seat"]).astype(int)
+        ev["_focus"] = ev_type.isin(["focus_lost", "looking_away", "window_blur"]).astype(int)
+        ev["_audio"] = ev_type.isin(["audio_detected", "talking", "audio_anomaly"]).astype(int)
+        ev["_multi"] = ev_type.isin(["multiple_faces", "multiple_persons", "multi_face"]).astype(int)
+        ev["_device"] = ev_type.isin(["unauthorized_device", "phone_detected"]).astype(int)
 
         ev_matrix = ev.groupby("session_id", as_index=False).agg(
             total_event_count=("event_type", "count"),
             tab_switch_count=("_tab", "sum"),
-            face_absent_count=("_absent", "sum"),
-            face_not_visible_count=("_not_vis", "sum"),
-            focus_lost_count=("_focus", "sum")
+            face_absence_count=("_face", "sum"),
+            focus_lost_count=("_focus", "sum"),
+            audio_detected_count=("_audio", "sum"),
+            multiple_faces_count=("_multi", "sum"),
+            unauthorized_device_count=("_device", "sum"),
         )
-        df = df.merge(ev_matrix, on="session_id", how="left").fillna(0)
-        df["face_absence_count"] = df["face_absent_count"] + df["face_not_visible_count"]
+        df = df.merge(ev_matrix, on="session_id", how="left")
     else:
-        df["total_event_count"] = 0
-        df["tab_switch_count"] = 0
-        df["face_absent_count"] = 0
-        df["face_not_visible_count"] = 0
-        df["face_absence_count"] = 0
-        df["focus_lost_count"] = 0
+        for c in count_cols:
+            df[c] = 0
 
-    for c in ["total_event_count", "tab_switch_count", "face_absent_count", "face_not_visible_count", "face_absence_count", "focus_lost_count"]:
-        df[c] = df[c].astype(int)
+    for c in count_cols:
+        df[c] = pd.to_numeric(df[c], errors="coerce").fillna(0).astype(int)
 
-    df["suspicious_activity_count"] = df["tab_switch_count"] + df["face_absence_count"] + df["focus_lost_count"]
-    
-    # Merge integrity score
-    if not scores.empty and "session_id" in scores.columns:
+    df["suspicious_activity_count"] = (
+        df["tab_switch_count"]
+        + df["face_absence_count"]
+        + df["focus_lost_count"]
+        + df["audio_detected_count"]
+        + df["multiple_faces_count"]
+        + df["unauthorized_device_count"]
+    )
+
+    # Merge actual nullable integrity score (no hidden fillna imputation)
+    if not scores.empty and "session_id" in scores.columns and "integrity_score" in scores.columns:
         sc = scores[["session_id", "integrity_score"]].drop_duplicates(subset=["session_id"]).copy()
-        sc["session_id"] = sc["session_id"].astype(str)
+        sc["session_id"] = sc["session_id"].astype(str).str.strip()
+        sc["integrity_score"] = pd.to_numeric(sc["integrity_score"], errors="coerce")
         df = df.merge(sc, on="session_id", how="left")
-        df["integrity_score"] = pd.to_numeric(df["integrity_score"], errors="coerce").fillna(70.0)
     else:
-        df["integrity_score"] = 70.0
-        
+        df["integrity_score"] = np.nan
+
     return df
 
 

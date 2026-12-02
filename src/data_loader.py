@@ -7,68 +7,67 @@ Supports local directory files, external production datasets, and custom user up
 
 from pathlib import Path
 from typing import Dict, Union, Tuple, Optional, Any
-import io
 import pandas as pd
 import numpy as np
 
-from src.data_integration import (
-    get_integrated_datasets,
-    ingest_uploaded_csvs,
-    get_current_pipeline_status,
-    DEFAULT_EXTERNAL_DIR,
-    DEFAULT_DATA_DIR,
-    DEFAULT_FALLBACK_DIR
-)
-
-BASE_DIR = Path(__file__).resolve().parent.parent
-DATA_DIR = BASE_DIR / "data"
-
-SUPPORTED_DATASETS = [
-    "candidates.csv",
-    "sessions.csv",
-    "events.csv",
-    "scores.csv",
-    "risk.csv",
-    "risk_data.csv",
-    "ai_reports.csv",
-    "ai_report_metadata.csv",
-    "face_monitoring_ground_truth.csv"
-]
+from src.data_integration import get_integrated_datasets
 
 
-def load_dataset(file_or_path: Union[str, Path, io.BytesIO, io.StringIO]) -> pd.DataFrame:
+def _load_and_run_pipeline(source_path_str: Optional[str] = None) -> Tuple[Dict[str, pd.DataFrame], Dict[str, Any], Dict[str, Any]]:
+    """Uncached loader + preprocessing pipeline worker."""
+    from src.preprocessing import run_pipeline
+    raw_datasets, audit_report = get_integrated_datasets(source_dir=source_path_str, force_reload=False)
+    pipeline_results = run_pipeline(raw_datasets)
+    return raw_datasets, pipeline_results, audit_report
+
+
+_ST_CACHED_LOADER = None
+
+
+def get_cached_platform_data(source_dir: Optional[Union[str, Path]] = None) -> Tuple[Dict[str, pd.DataFrame], Dict[str, Any], Dict[str, Any]]:
     """
-    Load a CSV dataset from a file path or uploaded file stream.
-    Handles encoding gracefully.
+    Shared cached dataset + pipeline loader across app.py and all Streamlit pages.
+    Falls back cleanly when called outside a running Streamlit ScriptRunContext.
     """
+    global _ST_CACHED_LOADER
+    source_str = str(source_dir) if source_dir else None
     try:
-        if isinstance(file_or_path, (str, Path)):
-            path = Path(file_or_path)
-            if not path.is_absolute():
-                path = DATA_DIR / path
-            if not path.exists():
-                raise FileNotFoundError(f"File not found: {path}")
-            return pd.read_csv(path)
-        else:
-            return pd.read_csv(file_or_path)
-    except Exception as e:
-        raise ValueError(f"Failed to load dataset: {e}")
+        import streamlit as st
+        from streamlit.runtime.scriptrunner import get_script_run_ctx
+        if get_script_run_ctx() is not None:
+            if _ST_CACHED_LOADER is None:
+                @st.cache_data(ttl=600, show_spinner=False)
+                def _cached_loader(path_key: Optional[str]):
+                    return _load_and_run_pipeline(path_key)
+
+                _ST_CACHED_LOADER = _cached_loader
+            return _ST_CACHED_LOADER(source_str)
+    except Exception:
+        pass
+    return _load_and_run_pipeline(source_str)
 
 
-def load_all_datasets(data_dir: Optional[Union[str, Path]] = None, force_reload: bool = False) -> Dict[str, pd.DataFrame]:
+def get_session_platform_data(session_state: Any, source_dir: Optional[Union[str, Path]] = None) -> Tuple[Dict[str, pd.DataFrame], Dict[str, Any], Dict[str, Any]]:
     """
-    Load all available datasets into a dictionary mapped by key name,
-    using the automated integration and normalization pipeline.
+    Returns (raw_data, pipeline_data, audit_data) from session_state when already
+    populated for the requested source, or loads via shared @st.cache_data once.
     """
-    datasets, _ = get_integrated_datasets(source_dir=data_dir, force_reload=force_reload)
-    return datasets
+    target_key = "__uploaded__" if session_state.get("using_uploaded_csvs") else (str(source_dir) if source_dir else "__default__")
+    has_cached_state = (
+        "pipeline_data" in session_state
+        and "raw_data" in session_state
+        and "audit_data" in session_state
+        and (session_state.get("loaded_source_key") == target_key or source_dir is None)
+    )
+    if has_cached_state:
+        return session_state["raw_data"], session_state["pipeline_data"], session_state["audit_data"]
 
-
-def get_data_source_status() -> Dict[str, Any]:
-    """
-    Retrieves the current data source provenance, record counts, and last ingested timestamp.
-    """
-    return get_current_pipeline_status()
+    raw_dict, pipeline_dict, audit_dict = get_cached_platform_data(source_dir=source_dir)
+    session_state["raw_data"] = raw_dict
+    session_state["pipeline_data"] = pipeline_dict
+    session_state["audit_data"] = audit_dict
+    session_state["loaded_source_key"] = target_key
+    return raw_dict, pipeline_dict, audit_dict
 
 
 def get_dataset_summary(df: pd.DataFrame, dataset_name: str = "Dataset") -> Dict:

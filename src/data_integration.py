@@ -16,25 +16,24 @@ Key Capabilities:
 """
 
 from pathlib import Path
-from typing import Dict, List, Tuple, Optional, Union, Any
+from typing import Dict, Tuple, Optional, Union, Any
 from datetime import datetime
 import io
 import pandas as pd
-import numpy as np
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_EXTERNAL_DIR = BASE_DIR / "data" / "external"
 DEFAULT_DATA_DIR = BASE_DIR / "data"
-DEFAULT_FALLBACK_DIR = BASE_DIR / "data" / "fallback"
+DEFAULT_FALLBACK_DIR = DEFAULT_DATA_DIR
 
 # Standard file resolution aliases
 FILE_ALIASES = {
-    "candidates": ["candidates_large.csv", "candidates.csv"],
-    "sessions": ["sessions_large.csv", "sessions.csv"],
-    "events": ["events_large.csv", "events.csv"],
-    "scores": ["scores_large.csv", "scores.csv"],
-    "risk": ["risk_data_large.csv", "risk_data.csv", "risk.csv"],
-    "ai_reports": ["ai_reports_large.csv", "ai_reports.csv", "ai_report_metadata.csv"],
+    "candidates": ["candidates.csv"],
+    "sessions": ["sessions.csv"],
+    "events": ["events.csv"],
+    "scores": ["scores.csv"],
+    "risk": ["risk_data.csv", "risk.csv"],
+    "ai_reports": ["ai_reports.csv", "ai_report_metadata.csv"],
     "face_ground_truth": ["face_monitoring_ground_truth.csv"]
 }
 
@@ -510,13 +509,15 @@ class DataIntegrationPipeline:
 
             if not loaded:
                 # If optional or missing, use fallback if available
-                fallback_path = DEFAULT_FALLBACK_DIR / aliases[0]
-                if fallback_path.exists():
-                    try:
-                        raw[key] = pd.read_csv(fallback_path)
-                        loaded = True
-                    except Exception:
-                        pass
+                for alias in aliases:
+                    fallback_path = DEFAULT_FALLBACK_DIR / alias
+                    if fallback_path.exists():
+                        try:
+                            raw[key] = pd.read_csv(fallback_path)
+                            loaded = True
+                            break
+                        except Exception:
+                            pass
             if not loaded:
                 raw[key] = pd.DataFrame()
 
@@ -546,15 +547,3 @@ def ingest_uploaded_csvs(uploaded_dict: Dict[str, Any]) -> Tuple[Dict[str, pd.Da
     """Ingests uploaded files and returns normalized datasets."""
     global _PIPELINE
     return _PIPELINE.load_from_uploaded_files(uploaded_dict)
-
-
-def get_current_pipeline_status() -> Dict[str, Any]:
-    """Returns status dictionary of the current data integration state."""
-    global _PIPELINE
-    return {
-        "source_provenance": _PIPELINE.source_provenance,
-        "is_external": _PIPELINE.is_external,
-        "last_ingested_at": _PIPELINE.last_ingested_at.strftime("%Y-%m-%d %H:%M:%S") if _PIPELINE.last_ingested_at else "Not Ingested",
-        "source_directory": str(_PIPELINE.source_dir),
-        "audit": _PIPELINE.audit_report
-    }

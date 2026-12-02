@@ -8,7 +8,24 @@ lighting condition impacts, absence durations, and error rates using labeled gro
 from typing import Dict, Tuple, Optional
 import pandas as pd
 import numpy as np
-from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score, confusion_matrix
+
+
+def _compute_binary_metrics(
+    y_true: np.ndarray, y_pred: np.ndarray
+) -> Tuple[float, float, float, float, int, int, int, int]:
+    """Compute binary accuracy, precision, recall, F1, and confusion counts via NumPy."""
+    yt = np.asarray(y_true, dtype=int)
+    yp = np.asarray(y_pred, dtype=int)
+    tp = int(np.sum((yt == 1) & (yp == 1)))
+    tn = int(np.sum((yt == 0) & (yp == 0)))
+    fp = int(np.sum((yt == 0) & (yp == 1)))
+    fn = int(np.sum((yt == 1) & (yp == 0)))
+    total = tp + tn + fp + fn
+    acc = (tp + tn) / total if total > 0 else 0.0
+    prec = tp / (tp + fp) if (tp + fp) > 0 else 0.0
+    rec = tp / (tp + fn) if (tp + fn) > 0 else 0.0
+    f1 = (2.0 * prec * rec / (prec + rec)) if (prec + rec) > 0 else 0.0
+    return acc, prec, rec, f1, tn, fp, fn, tp
 
 
 def analyze_face_frequencies(events: pd.DataFrame, ground_truth: Optional[pd.DataFrame] = None) -> Dict:
@@ -127,14 +144,12 @@ def compare_lighting_conditions(ground_truth: pd.DataFrame) -> pd.DataFrame:
         unavail = int((group["detected_state"] == "detection_unavailable").sum())
         
         # Binary comparison where ground_truth exists
-        evaluable = group[group["detected_state"].isin(["face_present", "face_absent"])].copy()
+        evaluable = group[group["detected_state"].isin(["face_present", "face_absent"])]
         if not evaluable.empty and "ground_truth" in evaluable.columns:
-            y_true = (evaluable["ground_truth"] == "present").astype(int)
-            y_pred = (evaluable["detected_state"] == "face_present").astype(int)
-            acc = round(accuracy_score(y_true, y_pred) * 100, 2)
-            
-            cm = confusion_matrix(y_true, y_pred, labels=[0, 1])
-            tn, fp, fn, tp = cm.ravel() if cm.size == 4 else (0, 0, 0, 0)
+            y_true = (evaluable["ground_truth"] == "present").to_numpy(dtype=int)
+            y_pred = (evaluable["detected_state"] == "face_present").to_numpy(dtype=int)
+            acc_val, _, _, _, tn, fp, fn, tp = _compute_binary_metrics(y_true, y_pred)
+            acc = round(acc_val * 100, 2)
             fpr = round(fp / (fp + tn) * 100, 2) if (fp + tn) > 0 else 0.0
             fnr = round(fn / (fn + tp) * 100, 2) if (fn + tp) > 0 else 0.0
         else:
@@ -182,17 +197,15 @@ def evaluate_face_detection_accuracy(ground_truth: Optional[pd.DataFrame]) -> Di
         }
         
     # Map: Positive class = Face Present (1), Negative class = Face Absent (0)
-    y_true = (df["ground_truth"] == "present").astype(int)
-    y_pred = (df["detected_state"] == "face_present").astype(int)
-    
-    acc = round(accuracy_score(y_true, y_pred), 4)
-    prec = round(precision_score(y_true, y_pred, zero_division=0), 4)
-    rec = round(recall_score(y_true, y_pred, zero_division=0), 4)
-    f1 = round(f1_score(y_true, y_pred, zero_division=0), 4)
-    
-    cm = confusion_matrix(y_true, y_pred, labels=[0, 1])
-    tn, fp, fn, tp = cm.ravel() if cm.size == 4 else (0, 0, 0, 0)
-    
+    y_true = (df["ground_truth"] == "present").to_numpy(dtype=int)
+    y_pred = (df["detected_state"] == "face_present").to_numpy(dtype=int)
+
+    acc_val, prec_val, rec_val, f1_val, tn, fp, fn, tp = _compute_binary_metrics(y_true, y_pred)
+    acc = round(acc_val, 4)
+    prec = round(prec_val, 4)
+    rec = round(rec_val, 4)
+    f1 = round(f1_val, 4)
+
     fpr = round(fp / (fp + tn), 4) if (fp + tn) > 0 else 0.0
     fnr = round(fn / (fn + tp), 4) if (fn + tp) > 0 else 0.0
     

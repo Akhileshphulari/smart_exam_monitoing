@@ -1,0 +1,63 @@
+dataset,section,label,value,percentage_or_detail
+REAL/EXTERNAL CSV (data/external/),score_summary_statistic,Sample Size (N),150,Evaluated examination sessions
+REAL/EXTERNAL CSV (data/external/),score_summary_statistic,Mean Score,69.20,Cohort arithmetic average
+REAL/EXTERNAL CSV (data/external/),score_summary_statistic,Median Score (Q2),70.30,50th percentile robust central tendency
+REAL/EXTERNAL CSV (data/external/),score_summary_statistic,Mode Score,72.80 (n=5),Most frequently occurring score value
+REAL/EXTERNAL CSV (data/external/),score_summary_statistic,Standard Deviation,13.29,Sample dispersion around mean
+REAL/EXTERNAL CSV (data/external/),score_summary_statistic,Variance,176.74,Squared deviation measure
+REAL/EXTERNAL CSV (data/external/),score_summary_statistic,Minimum Score,42.40,Lowest recorded integrity score
+REAL/EXTERNAL CSV (data/external/),score_summary_statistic,Maximum Score,98.60,Highest recorded integrity score
+REAL/EXTERNAL CSV (data/external/),score_summary_statistic,First Quartile (Q1),59.25,25th percentile threshold
+REAL/EXTERNAL CSV (data/external/),score_summary_statistic,Third Quartile (Q3),77.40,75th percentile threshold
+REAL/EXTERNAL CSV (data/external/),score_summary_statistic,Interquartile Range (IQR),18.15,Mid-50% spread (Q3 - Q1)
+REAL/EXTERNAL CSV (data/external/),score_summary_statistic,Skewness,0.001,"Asymmetry index (>0 right-tailed, <0 left-tailed)"
+REAL/EXTERNAL CSV (data/external/),score_summary_statistic,Excess Kurtosis,-0.684,Peakedness & tail heaviness relative to Gaussian
+REAL/EXTERNAL CSV (data/external/),score_band_frequency,0–39 (Critical),0,0.0% (cum 0.0%)
+REAL/EXTERNAL CSV (data/external/),score_band_frequency,40–49 (High Risk),16,10.67% (cum 10.67%)
+REAL/EXTERNAL CSV (data/external/),score_band_frequency,50–59 (Moderate-Low),26,17.33% (cum 28.0%)
+REAL/EXTERNAL CSV (data/external/),score_band_frequency,60–69 (Moderate),31,20.67% (cum 48.67%)
+REAL/EXTERNAL CSV (data/external/),score_band_frequency,70–79 (Satisfactory),46,30.67% (cum 79.33%)
+REAL/EXTERNAL CSV (data/external/),score_band_frequency,80–89 (Good),21,14.0% (cum 93.33%)
+REAL/EXTERNAL CSV (data/external/),score_band_frequency,90–100 (Optimal),10,6.67% (cum 100.0%)
+REAL/EXTERNAL CSV (data/external/),sprint5_threshold_50_80_distribution,Low Risk (Score >= 80),31,20.67% — Routine Automated Archival
+REAL/EXTERNAL CSV (data/external/),sprint5_threshold_50_80_distribution,Medium Risk (50 <= Score < 80),103,68.67% — Secondary Sample Review
+REAL/EXTERNAL CSV (data/external/),sprint5_threshold_50_80_distribution,High Risk (Score < 50),16,10.67% — Mandatory Qualified Human Review
+REAL/EXTERNAL CSV (data/external/),weighted_risk_model_0_33_66_distribution,Weighted Risk Low,123,82.0% (thresholds 0-33/34-66/67-100)
+REAL/EXTERNAL CSV (data/external/),weighted_risk_model_0_33_66_distribution,Weighted Risk Medium,27,18.0% (thresholds 0-33/34-66/67-100)
+REAL/EXTERNAL CSV (data/external/),weighted_risk_model_0_33_66_distribution,Weighted Risk High,0,0.0% (thresholds 0-33/34-66/67-100)
+REAL/EXTERNAL CSV (data/external/),indicator_contribution,unusual_event_count,46.01,"mean_raw=6.73, max_raw=14.0, mean_norm=48.1, weight=0.2"
+REAL/EXTERNAL CSV (data/external/),indicator_contribution,focus_loss_freq,35.7,"mean_raw=3.79, max_raw=10.0, mean_norm=37.87, weight=0.2"
+REAL/EXTERNAL CSV (data/external/),indicator_contribution,face_absence_duration,16.95,"mean_raw=0.86, max_raw=4.0, mean_norm=21.5, weight=0.2"
+REAL/EXTERNAL CSV (data/external/),indicator_contribution,session_data_quality,0.0,"mean_raw=0.0, max_raw=0.0, mean_norm=0.0, weight=0.15"
+REAL/EXTERNAL CSV (data/external/),indicator_contribution,tab_switch_freq,0.0,"mean_raw=0.0, max_raw=0.0, mean_norm=0.0, weight=0.25"
+SYNTHETIC DEMO CSV (data/),score_summary_statistic,Sample Size (N),100,Evaluated examination sessions
+SYNTHETIC DEMO CSV (data/),score_summary_statistic,Mean Score,69.41,Cohort arithmetic average
+SYNTHETIC DEMO CSV (data/),score_summary_statistic,Median Score (Q2),67.00,50th percentile robust central tendency
+SYNTHETIC DEMO CSV (data/),score_summary_statistic,Mode Score,71.00 (n=6),Most frequently occurring score value
+SYNTHETIC DEMO CSV (data/),score_summary_statistic,Standard Deviation,15.62,Sample dispersion around mean
+SYNTHETIC DEMO CSV (data/),score_summary_statistic,Variance,244.10,Squared deviation measure
+SYNTHETIC DEMO CSV (data/),score_summary_statistic,Minimum Score,45.00,Lowest recorded integrity score
+SYNTHETIC DEMO CSV (data/),score_summary_statistic,Maximum Score,100.00,Highest recorded integrity score
+SYNTHETIC DEMO CSV (data/),score_summary_statistic,First Quartile (Q1),56.75,25th percentile threshold
+SYNTHETIC DEMO CSV (data/),score_summary_statistic,Third Quartile (Q3),79.00,75th percentile threshold
+SYNTHETIC DEMO CSV (data/),score_summary_statistic,Interquartile Range (IQR),22.25,Mid-50% spread (Q3 - Q1)
+SYNTHETIC DEMO CSV (data/),score_summary_statistic,Skewness,0.374,"Asymmetry index (>0 right-tailed, <0 left-tailed)"
+SYNTHETIC DEMO CSV (data/),score_summary_statistic,Excess Kurtosis,-0.889,Peakedness & tail heaviness relative to Gaussian
+SYNTHETIC DEMO CSV (data/),score_band_frequency,0–39 (Critical),0,0.0% (cum 0.0%)
+SYNTHETIC DEMO CSV (data/),score_band_frequency,40–49 (High Risk),8,8.0% (cum 8.0%)
+SYNTHETIC DEMO CSV (data/),score_band_frequency,50–59 (Moderate-Low),24,24.0% (cum 32.0%)
+SYNTHETIC DEMO CSV (data/),score_band_frequency,60–69 (Moderate),21,21.0% (cum 53.0%)
+SYNTHETIC DEMO CSV (data/),score_band_frequency,70–79 (Satisfactory),23,23.0% (cum 76.0%)
+SYNTHETIC DEMO CSV (data/),score_band_frequency,80–89 (Good),9,9.0% (cum 85.0%)
+SYNTHETIC DEMO CSV (data/),score_band_frequency,90–100 (Optimal),15,15.0% (cum 100.0%)
+SYNTHETIC DEMO CSV (data/),sprint5_threshold_50_80_distribution,Low Risk (Score >= 80),24,24.0% — Routine Automated Archival
+SYNTHETIC DEMO CSV (data/),sprint5_threshold_50_80_distribution,Medium Risk (50 <= Score < 80),68,68.0% — Secondary Sample Review
+SYNTHETIC DEMO CSV (data/),sprint5_threshold_50_80_distribution,High Risk (Score < 50),8,8.0% — Mandatory Qualified Human Review
+SYNTHETIC DEMO CSV (data/),weighted_risk_model_0_33_66_distribution,Weighted Risk Low,74,74.0% (thresholds 0-33/34-66/67-100)
+SYNTHETIC DEMO CSV (data/),weighted_risk_model_0_33_66_distribution,Weighted Risk Medium,26,26.0% (thresholds 0-33/34-66/67-100)
+SYNTHETIC DEMO CSV (data/),weighted_risk_model_0_33_66_distribution,Weighted Risk High,0,0.0% (thresholds 0-33/34-66/67-100)
+SYNTHETIC DEMO CSV (data/),indicator_contribution,unusual_event_count,31.75,"mean_raw=2.61, max_raw=7.0, mean_norm=37.29, weight=0.2"
+SYNTHETIC DEMO CSV (data/),indicator_contribution,tab_switch_freq,23.18,"mean_raw=1.13, max_raw=5.0, mean_norm=22.6, weight=0.25"
+SYNTHETIC DEMO CSV (data/),indicator_contribution,focus_loss_freq,20.29,"mean_raw=0.93, max_raw=4.0, mean_norm=23.25, weight=0.2"
+SYNTHETIC DEMO CSV (data/),indicator_contribution,face_absence_duration,16.13,"mean_raw=0.55, max_raw=3.0, mean_norm=18.33, weight=0.2"
+SYNTHETIC DEMO CSV (data/),indicator_contribution,session_data_quality,0.66,"mean_raw=0.14, max_raw=14.29, mean_norm=1.0, weight=0.15"

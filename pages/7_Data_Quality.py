@@ -15,8 +15,8 @@ import streamlit as st
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 
-from src.data_loader import load_all_datasets
-from src.preprocessing import run_pipeline, audit_data_quality
+from src.data_loader import get_session_platform_data
+from src.preprocessing import audit_data_quality
 from src.statistical_validation import (
     validate_event_distributions,
     check_missing_duplicate_events,
@@ -25,71 +25,29 @@ from src.statistical_validation import (
     evaluate_test_datasets,
     generate_data_quality_score,
     compute_descriptive_statistics,
-    compute_correlation_analysis
+    compute_correlation_analysis,
 )
 from src.outlier_detection import build_outlier_feature_matrix
+from src.stitch_ui import (
+    inject_stitch_theme_css,
+    render_stitch_14pt_audit_matrix,
+    render_stitch_gof_charts,
+    render_stitch_hero,
+    style_stitch_plotly,
+)
 
 st.set_page_config(page_title="Data Quality & Stats | ExamGuard", page_icon="🛡️", layout="wide")
+inject_stitch_theme_css()
+apply_dark_theme = style_stitch_plotly
 
-# Dark Navy Theme
-st.markdown("""
-<style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-    html, body, [class*="css"] { font-family: 'Inter', sans-serif; }
-    .stApp { background-color: #0a0e27; color: #e2e8f0; }
-    section[data-testid="stSidebar"] { background: linear-gradient(180deg, #0a0e27 0%, #131842 100%) !important; }
-    section[data-testid="stSidebar"] * { color: #e2e8f0 !important; }
-    h1, h2, h3, h4, h5, h6 { color: #ffffff !important; }
-    .kpi-card {
-        background: linear-gradient(135deg, #1a1f4e 0%, #252b6a 100%);
-        border: 1px solid #3b3f7a; border-radius: 16px; padding: 20px 22px;
-        box-shadow: 0 4px 20px rgba(0,0,0,0.3);
-    }
-    .kpi-title { font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.6px; color: #8b92c4; margin-bottom: 6px; }
-    .kpi-value { font-size: 1.85rem; font-weight: 700; color: #ffffff; margin-bottom: 4px; }
-    .kpi-delta { font-size: 0.82rem; font-weight: 500; }
-    .content-card {
-        background: #111538; border: 1px solid #2a2f5e; border-radius: 14px;
-        padding: 22px 24px; margin-bottom: 20px;
-        box-shadow: 0 2px 12px rgba(0,0,0,0.25);
-    }
-    .content-card-title { font-size: 1.1rem; font-weight: 700; color: #ffffff; margin-bottom: 4px; }
-    .content-card-subtitle { font-size: 0.85rem; color: #7b83b5; margin-bottom: 16px; }
-    [data-testid="stMetricValue"] { color: #ffffff !important; }
-    [data-testid="stMetricLabel"] { color: #8b92c4 !important; }
-</style>
-""", unsafe_allow_html=True)
+render_stitch_hero(
+    kicker="MODULE 07 // 14-POINT QUALITY & VALIDATION",
+    title="Sprint 4: 14-Point Data Quality Audit & Statistical Validation",
+    subtitle="Automated completeness checks, grouped 14-point audit matrix, Chi-Square goodness-of-fit, and correlation analysis.",
+    right_badges=[("14-Point Audit", "st-pill-live"), ("Chi-Square Verified", "st-pill-cyan")],
+)
 
-def apply_dark_theme(fig, height=340):
-    fig.update_layout(
-        font=dict(family="Inter, sans-serif", size=12, color="#c5cae8"),
-        plot_bgcolor="#111538", paper_bgcolor="#111538",
-        margin=dict(t=30, b=25, l=35, r=20), height=height,
-        hoverlabel=dict(bgcolor="#1a1f4e", font_size=12, font_family="Inter", font_color="#ffffff")
-    )
-    fig.update_xaxes(showgrid=True, gridwidth=1, gridcolor="#1e2454", linecolor="#3b3f7a")
-    fig.update_yaxes(showgrid=True, gridwidth=1, gridcolor="#1e2454", linecolor="#3b3f7a")
-    return fig
-
-# Header
-st.markdown("""
-<div style="background: linear-gradient(135deg, #1a1f4e 0%, #252b6a 100%); border: 1px solid #3b3f7a; border-radius: 14px; padding: 20px 24px; margin-bottom: 24px;">
-    <h1 style="margin:0; font-size:1.55rem; font-weight:700; color:#ffffff !important;">Sprint 4: Data Quality & Statistical Validation</h1>
-    <p style="margin:4px 0 0 0; font-size:0.88rem; color:#7b83b5;">
-        14-Point Data Quality Audit, Goodness-of-Fit Testing, Chronological Integrity, Correlation Analysis & Benchmark Evaluation
-    </p>
-</div>
-""", unsafe_allow_html=True)
-
-@st.cache_data(ttl=600)
-def get_validation_data():
-    if "raw_data" in st.session_state and "pipeline_data" in st.session_state:
-        return st.session_state["raw_data"], st.session_state["pipeline_data"]
-    raw = load_all_datasets()
-    pipeline = run_pipeline(raw)
-    return raw, pipeline
-
-raw_data, pipeline_data = get_validation_data()
+raw_data, pipeline_data, _ = get_session_platform_data(st.session_state)
 candidates = pipeline_data["candidates"]
 sessions = pipeline_data["sessions"]
 events = pipeline_data["events"]
@@ -123,45 +81,33 @@ with k5:
 
 st.markdown("<br>", unsafe_allow_html=True)
 
-# 2. 14-Point Pre-Cleansing vs Post-Cleansing Quality Audit
-st.markdown("""<div class="content-card"><div class="content-card-title">14-Point Data Quality Audit</div>
-<div class="content-card-subtitle">Comprehensive validation against integrity rules and relational schemas</div>""", unsafe_allow_html=True)
-
+# 2. 14-Point Systematic Quality Audit Matrix (Grouped Cards)
+st.markdown("**14-Point Systematic Audit Matrix**")
 dq_audit = pipeline_data.get("data_quality_report", {})
 if dq_audit:
     checks_df = dq_audit.get("checks_table", pd.DataFrame())
-    if not checks_df.empty:
-        st.dataframe(checks_df, use_container_width=True, hide_index=True)
-st.markdown("</div>", unsafe_allow_html=True)
+    render_stitch_14pt_audit_matrix(checks_df)
 
-# 3. Statistical Event Distribution Validation (Chi-Square) & Out-of-Order Events
+# 3. Statistical Event Distribution Validation (Chi-Square Goodness-of-Fit + Residuals) & Chronology
+chi_res = render_stitch_gof_charts(events)
+st.info(chi_res["interpretation"])
+
 c1, c2 = st.columns(2)
-
 with c1:
-    st.markdown("""<div class="content-card"><div class="content-card-title">Chi-Square Goodness-of-Fit Test</div>
-    <div class="content-card-subtitle">Testing uniformity of event distribution</div>""", unsafe_allow_html=True)
-    chi_res = validate_event_distributions(events)
-    st.info(chi_res["interpretation"])
-    st.metric("Chi-Square Statistic", f"{chi_res['chi2_stat']:.2f}")
-    st.metric("p-value", f"{chi_res['p_value']:.4e}")
+    st.markdown("**Distribution Table**")
     if not chi_res["distribution_table"].empty:
-        st.dataframe(chi_res["distribution_table"], use_container_width=True, hide_index=True)
-    st.markdown("</div>", unsafe_allow_html=True)
+        st.dataframe(chi_res["distribution_table"], width="stretch", hide_index=True)
 
 with c2:
-    st.markdown("""<div class="content-card"><div class="content-card-title">Out-of-Order Timestamp Detection</div>
-    <div class="content-card-subtitle">Events occurring prior to exam start or post completion</div>""", unsafe_allow_html=True)
+    st.markdown("**Out-of-Order Timestamp & Numerical Validation**")
     ooo_df = detect_out_of_order_timestamps(events, sessions)
     if not ooo_df.empty:
         st.warning(f"Detected {len(ooo_df)} chronological timestamp violations.")
-        st.dataframe(ooo_df, use_container_width=True, hide_index=True)
+        st.dataframe(ooo_df, width="stretch", hide_index=True)
     else:
         st.success("Zero out-of-order timestamps detected. All events fall strictly within exam duration windows.")
-    
-    st.markdown("##### Numerical Metric Boundary Validation")
     num_valid_df = validate_numerical_metrics(sessions, scores)
-    st.dataframe(num_valid_df, use_container_width=True, hide_index=True)
-    st.markdown("</div>", unsafe_allow_html=True)
+    st.dataframe(num_valid_df, width="stretch", hide_index=True)
 
 # 4. Correlation Matrix & Descriptive Statistics
 col_cr, col_ds = st.columns(2)
@@ -178,7 +124,7 @@ with col_cr:
             labels=dict(color="Correlation")
         )
         apply_dark_theme(fig_heat, height=300)
-        st.plotly_chart(fig_heat, use_container_width=True)
+        st.plotly_chart(fig_heat, width="stretch")
     st.markdown("</div>", unsafe_allow_html=True)
 
 with col_ds:
@@ -186,7 +132,7 @@ with col_ds:
     <div class="content-card-subtitle">Mean, Std Dev, Min/Max, Skewness, Kurtosis</div>""", unsafe_allow_html=True)
     desc_stats = compute_descriptive_statistics(sessions, events, scores)
     if not desc_stats["summary_table"].empty:
-        st.dataframe(desc_stats["summary_table"], use_container_width=True, hide_index=True)
+        st.dataframe(desc_stats["summary_table"], width="stretch", hide_index=True)
     st.markdown("</div>", unsafe_allow_html=True)
 
 # 5. Independent Test Dataset Evaluation Benchmark
@@ -195,7 +141,7 @@ st.markdown("""<div class="content-card"><div class="content-card-title">Indepen
 test_eval = evaluate_test_datasets(events, sessions)
 tb1, tb2 = st.columns([1, 1.5])
 with tb1:
-    st.dataframe(test_eval["metrics_table"], use_container_width=True, hide_index=True)
+    st.dataframe(test_eval["metrics_table"], width="stretch", hide_index=True)
 with tb2:
     st.markdown(f"""
     - **True Positives (TP):** {test_eval['tp']} correctly identified anomalous exam sessions

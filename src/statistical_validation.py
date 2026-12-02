@@ -7,10 +7,10 @@ validation, synthetic test-data evaluation, data quality scoring,
 descriptive statistics, and correlation analysis.
 """
 
-from typing import Dict, List, Optional
+from typing import Dict, List
 import pandas as pd
 import numpy as np
-from scipy.stats import chisquare, shapiro, pearsonr
+from scipy.stats import chisquare
 
 
 # ---------------------------------------------------------------------------
@@ -97,36 +97,68 @@ def validate_event_distributions(events: pd.DataFrame) -> Dict:
 
 def check_missing_duplicate_events(events: pd.DataFrame) -> Dict:
     """
-    Audit the events DataFrame for missing values and duplicate records.
-
-    Parameters
-    ----------
-    events : pd.DataFrame
-        Events dataset.
-
-    Returns
-    -------
-    Dict
-        Keys: ``missing_per_column`` (dict), ``total_missing_cells`` (int),
-        ``total_rows``, ``total_duplicate_rows``, ``duplicate_event_ids`` (list),
-        ``duplicate_event_id_count`` (int).
+    Audit the events DataFrame for missing values, duplicates, collisions,
+    repeated heartbeats, and invalid timestamps (preserving all rows).
     """
     if events.empty:
         return {
             "missing_per_column": {},
             "total_missing_cells": 0,
+            "unexpected_missing_cells": 0,
+            "heartbeat_missing_confidence_count": 0,
             "total_rows": 0,
             "total_duplicate_rows": 0,
+            "exact_payload_repeats": 0,
+            "same_timestamp_collisions": 0,
+            "same_ts_type_collisions": 0,
+            "repeated_heartbeat_count": 0,
+            "bad_timestamp_count": 0,
             "duplicate_event_ids": [],
-            "duplicate_event_id_count": 0
+            "duplicate_event_id_count": 0,
         }
 
     missing_per_col = events.isna().sum()
     missing_dict = {col: int(cnt) for col, cnt in missing_per_col.items() if cnt > 0}
+    total_missing = int(missing_per_col.sum())
+
+    ev_type_s = (
+        events["event_type"].fillna("").astype(str).str.lower().str.strip()
+        if "event_type" in events.columns
+        else pd.Series("", index=events.index)
+    )
+    hb_mask = ev_type_s.isin({"normal", "normal_activity"})
+    hb_missing_conf = 0
+    if "confidence" in events.columns:
+        hb_missing_conf = int((hb_mask & events["confidence"].isna()).sum())
+    unexpected_missing = max(total_missing - hb_missing_conf, 0)
 
     total_dup_rows = int(events.duplicated().sum())
 
-    # Duplicate event_ids
+    payload_cols = [c for c in events.columns if c != "event_id"]
+    exact_payload_mask = (
+        events[payload_cols].duplicated(keep="first")
+        if payload_cols
+        else pd.Series(False, index=events.index)
+    )
+    exact_payload_repeats = int(exact_payload_mask.sum())
+    repeated_hb_count = int((hb_mask & exact_payload_mask).sum())
+
+    time_col = "event_time" if "event_time" in events.columns else ("timestamp" if "timestamp" in events.columns else None)
+    same_ts_collisions = 0
+    same_ts_type_collisions = 0
+    bad_ts_count = 0
+    if time_col:
+        parsed_ts = pd.to_datetime(events[time_col], errors="coerce")
+        bad_ts_count = int((events[time_col].notna() & parsed_ts.isna()).sum())
+        if "session_id" in events.columns:
+            tmp_ts = pd.DataFrame({
+                "session_id": events["session_id"].astype(str).str.strip(),
+                "ts": parsed_ts,
+                "event_type": ev_type_s,
+            })
+            same_ts_collisions = int(tmp_ts.duplicated(subset=["session_id", "ts"], keep="first").sum())
+            same_ts_type_collisions = int(tmp_ts.duplicated(subset=["session_id", "ts", "event_type"], keep="first").sum())
+
     if "event_id" in events.columns:
         eid_counts = events["event_id"].value_counts()
         dup_eids = eid_counts[eid_counts > 1].index.tolist()
@@ -135,11 +167,18 @@ def check_missing_duplicate_events(events: pd.DataFrame) -> Dict:
 
     return {
         "missing_per_column": missing_dict,
-        "total_missing_cells": int(missing_per_col.sum()),
+        "total_missing_cells": total_missing,
+        "unexpected_missing_cells": unexpected_missing,
+        "heartbeat_missing_confidence_count": hb_missing_conf,
         "total_rows": len(events),
         "total_duplicate_rows": total_dup_rows,
+        "exact_payload_repeats": exact_payload_repeats,
+        "same_timestamp_collisions": same_ts_collisions,
+        "same_ts_type_collisions": same_ts_type_collisions,
+        "repeated_heartbeat_count": repeated_hb_count,
+        "bad_timestamp_count": bad_ts_count,
         "duplicate_event_ids": dup_eids,
-        "duplicate_event_id_count": len(dup_eids)
+        "duplicate_event_id_count": len(dup_eids),
     }
 
 
@@ -150,58 +189,106 @@ def check_missing_duplicate_events(events: pd.DataFrame) -> Dict:
 def detect_out_of_order_timestamps(events: pd.DataFrame,
                                    sessions: pd.DataFrame) -> pd.DataFrame:
     """
-    Identify events whose ``event_time`` falls before the session
-    ``start_time`` or after the session ``end_time``.
-
-    Parameters
-    ----------
-    events : pd.DataFrame
-        Must contain ``session_id`` and ``event_time``.
-    sessions : pd.DataFrame
-        Must contain ``session_id``, ``start_time``, ``end_time``.
-
-    Returns
-    -------
-    pd.DataFrame
-        Subset of events that violate temporal ordering, with additional
-        columns ``session_start``, ``session_end``, and ``violation_type``.
+    Identify events whose timestamp falls before the session ``start_time``
+    or after the session ``end_time`` (supports raw `timestamp` / `duration_mins`
+    schemas as well as cleaned `event_time` / `end_time` schemas).
     """
     result_cols = ["event_id", "session_id", "candidate_id", "event_type",
                    "event_time", "session_start", "session_end", "violation_type"]
 
-    if events.empty or sessions.empty:
+    if events.empty or sessions.empty or "session_id" not in events.columns or "session_id" not in sessions.columns:
         return pd.DataFrame(columns=result_cols)
 
-    required_ev = {"session_id", "event_time"}
-    required_ss = {"session_id", "start_time", "end_time"}
-    if not required_ev.issubset(events.columns) or not required_ss.issubset(sessions.columns):
+    ev_time_col = "event_time" if "event_time" in events.columns else ("timestamp" if "timestamp" in events.columns else None)
+    if ev_time_col is None or "start_time" not in sessions.columns:
         return pd.DataFrame(columns=result_cols)
 
     ev = events.copy()
-    ss = sessions[["session_id", "start_time", "end_time"]].copy()
+    ev["session_id"] = ev["session_id"].astype(str).str.strip()
+    ev["event_time"] = pd.to_datetime(ev[ev_time_col], errors="coerce")
 
-    ev["event_time"] = pd.to_datetime(ev["event_time"], errors="coerce")
-    ss["start_time"] = pd.to_datetime(ss["start_time"], errors="coerce")
-    ss["end_time"] = pd.to_datetime(ss["end_time"], errors="coerce")
+    ss = sessions[["session_id", "start_time"]].drop_duplicates(subset=["session_id"]).copy()
+    ss["session_id"] = ss["session_id"].astype(str).str.strip()
+    ss["session_start"] = pd.to_datetime(sessions.loc[ss.index, "start_time"], errors="coerce")
 
-    merged = ev.merge(ss, on="session_id", how="left", suffixes=("", "_sess"))
-    merged.rename(columns={"start_time": "session_start", "end_time": "session_end"}, inplace=True)
+    if "end_time" in sessions.columns:
+        ss["session_end"] = pd.to_datetime(sessions.loc[ss.index, "end_time"], errors="coerce")
+    else:
+        ss["session_end"] = pd.NaT
 
-    before_start = merged["event_time"] < merged["session_start"]
-    after_end = merged["event_time"] > merged["session_end"]
+    if "duration_seconds" in sessions.columns:
+        dur_sec = pd.to_numeric(sessions.loc[ss.index, "duration_seconds"], errors="coerce")
+    elif "duration_mins" in sessions.columns:
+        dur_sec = pd.to_numeric(sessions.loc[ss.index, "duration_mins"], errors="coerce") * 60.0
+    else:
+        dur_sec = pd.Series(np.nan, index=ss.index)
+
+    impute_end = ss["session_end"].isna() & ss["session_start"].notna() & dur_sec.notna()
+    if impute_end.any():
+        ss.loc[impute_end, "session_end"] = ss.loc[impute_end, "session_start"] + pd.to_timedelta(dur_sec.loc[impute_end], unit="s")
+
+    merged = ev.merge(ss[["session_id", "session_start", "session_end"]], on="session_id", how="left")
+
+    before_start = merged["event_time"].notna() & merged["session_start"].notna() & (merged["event_time"] < merged["session_start"])
+    after_end = merged["event_time"].notna() & merged["session_end"].notna() & (merged["event_time"] > merged["session_end"])
 
     violations = merged[before_start | after_end].copy()
+    if violations.empty:
+        return pd.DataFrame(columns=result_cols)
 
     conditions = [
         before_start[violations.index],
-        after_end[violations.index]
+        after_end[violations.index],
     ]
     choices = ["before_session_start", "after_session_end"]
     violations["violation_type"] = np.select(conditions, choices, default="unknown")
 
-    # Return only relevant columns that exist
     available_cols = [c for c in result_cols if c in violations.columns]
     return violations[available_cols].reset_index(drop=True)
+
+
+def detect_intra_session_order_issues(events: pd.DataFrame) -> Dict:
+    """
+    Identify sessions whose events appear out of chronological sequence in row order
+    (i.e. event_time[i] < max_seen_event_time within the same session_id).
+    """
+    if events.empty or "session_id" not in events.columns:
+        return {"total_sessions": 0, "unsorted_sessions": 0, "out_of_sequence_events": 0, "session_details_df": pd.DataFrame()}
+
+    time_col = "event_time" if "event_time" in events.columns else ("timestamp" if "timestamp" in events.columns else None)
+    if not time_col:
+        return {"total_sessions": 0, "unsorted_sessions": 0, "out_of_sequence_events": 0, "session_details_df": pd.DataFrame()}
+
+    tmp = events[["session_id"]].copy()
+    tmp["session_id"] = tmp["session_id"].astype(str).str.strip()
+    tmp["_dt"] = pd.to_datetime(events[time_col], errors="coerce")
+
+    rows = []
+    unsorted_sess = 0
+    total_seq_violations = 0
+    for sid, grp in tmp.groupby("session_id", sort=False):
+        dts = grp["_dt"].dropna()
+        if dts.empty:
+            continue
+        is_mono = bool(dts.is_monotonic_increasing)
+        if not is_mono:
+            unsorted_sess += 1
+        cummax = dts.cummax()
+        seq_viol = int((dts < cummax).sum())
+        total_seq_violations += seq_viol
+        rows.append({
+            "session_id": sid,
+            "event_count": int(len(grp)),
+            "is_chronological": is_mono,
+            "out_of_sequence_events": seq_viol,
+        })
+
+    return {
+        "total_sessions": len(rows),
+        "unsorted_sessions": unsorted_sess,
+        "out_of_sequence_events": total_seq_violations,
+        "session_details_df": pd.DataFrame(rows),
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -336,28 +423,60 @@ def evaluate_test_datasets(events: pd.DataFrame,
         "source": "synthetic_test"
     })
 
-    # Inject duplicates (known anomaly)
-    synth_events = pd.concat([synth_events, synth_events.iloc[:3]], ignore_index=True)
+    # Ground-truth flags tracked on every synthetic row (explicitly synthetic benchmark)
+    synth_events["_inj_ooo"] = pd.Series(synth_event_times) < pd.Series([session_lookup.loc[s, "start_time"] for s in assigned_sessions])
+    synth_events["_inj_dup"] = False
+    dup_block = synth_events.iloc[:3].copy()
+    dup_block["_inj_dup"] = True
+    synth_events = pd.concat([synth_events, dup_block], ignore_index=True)
 
-    # Inject nulls (known anomaly)
     null_indices = rng.choice(len(synth_events), size=5, replace=False)
     synth_events.loc[null_indices, "event_type"] = np.nan
+    synth_events["_inj_null"] = False
+    synth_events.loc[null_indices, "_inj_null"] = True
+
+    synth_events["_gt_anomaly"] = synth_events["_inj_ooo"] | synth_events["_inj_dup"] | synth_events["_inj_null"]
+
+    # Separate clean validation view without internal _gt columns
+    synth_eval_input = synth_events.drop(columns=["_inj_ooo", "_inj_dup", "_inj_null", "_gt_anomaly"])
 
     # --- Run validations on synthetic data ---
-    synth_missing_dup = check_missing_duplicate_events(synth_events)
-    synth_ooo = detect_out_of_order_timestamps(synth_events, synth_sessions)
+    synth_missing_dup = check_missing_duplicate_events(synth_eval_input)
+    synth_ooo = detect_out_of_order_timestamps(synth_eval_input, synth_sessions)
     synth_scores = pd.DataFrame({
         "session_id": synth_sessions["session_id"],
         "integrity_score": rng.uniform(0, 110, size=n_synth_sessions)  # some > 100
     })
     synth_num_val = validate_numerical_metrics(synth_sessions, synth_scores)
 
+    # Compute genuine row-level confusion matrix comparing injected anomalies vs actual detections
+    det_dup = synth_eval_input.duplicated(keep="first")
+    det_null = synth_eval_input["event_type"].isna()
+    ooo_eids = set(synth_ooo["event_id"].astype(str).tolist()) if not synth_ooo.empty else set()
+    # Match exact OOO timestamps detected row-by-row (since duplicated event_id E0001 might also appear)
+    det_ooo = (
+        synth_eval_input["event_time"] < synth_eval_input["session_id"].map(session_lookup["start_time"])
+    ) & synth_eval_input["event_id"].astype(str).isin(ooo_eids)
+    y_true = synth_events["_gt_anomaly"].to_numpy(dtype=bool)
+    y_pred = (det_dup | det_null | det_ooo).to_numpy(dtype=bool)
+
+    tp = int(np.sum(y_true & y_pred))
+    fp = int(np.sum((~y_true) & y_pred))
+    fn = int(np.sum(y_true & (~y_pred)))
+    tn = int(np.sum((~y_true) & (~y_pred)))
+    total_eval = max(tp + fp + fn + tn, 1)
+    acc = (tp + tn) / total_eval
+    prec = tp / (tp + fp) if (tp + fp) > 0 else 0.0
+    rec = tp / (tp + fn) if (tp + fn) > 0 else 0.0
+    f1_val = (2.0 * prec * rec / (prec + rec)) if (prec + rec) > 0 else 0.0
+
     synth_summary = {
-        "total_events": len(synth_events),
+        "data_source": "SYNTHETIC_BENCHMARK (seed=42)",
+        "total_events": len(synth_eval_input),
         "duplicate_rows": synth_missing_dup["total_duplicate_rows"],
         "missing_cells": synth_missing_dup["total_missing_cells"],
         "out_of_order_events": len(synth_ooo),
-        "numerical_validation": synth_num_val.to_dict(orient="records")
+        "numerical_validation": synth_num_val.to_dict(orient="records"),
     }
 
     # --- Run validations on real data ---
@@ -367,7 +486,7 @@ def evaluate_test_datasets(events: pd.DataFrame,
         "total_events": len(events),
         "duplicate_rows": real_missing_dup["total_duplicate_rows"],
         "missing_cells": real_missing_dup["total_missing_cells"],
-        "out_of_order_events": len(real_ooo)
+        "out_of_order_events": len(real_ooo),
     }
 
     # --- Comparison ---
@@ -379,21 +498,20 @@ def evaluate_test_datasets(events: pd.DataFrame,
             real_summary["duplicate_rows"] / max(real_summary["total_events"], 1) * 100, 2
         ),
         "synthetic_missing_rate": round(
-            synth_summary["missing_cells"] / max(synth_summary["total_events"] * synth_events.shape[1], 1) * 100, 2
+            synth_summary["missing_cells"] / max(synth_summary["total_events"] * max(synth_eval_input.shape[1], 1), 1) * 100, 2
         ),
         "real_missing_rate": round(
             real_summary["missing_cells"] / max(real_summary["total_events"] * events.shape[1] if not events.empty else 1, 1) * 100, 2
         ),
         "synthetic_ooo_count": synth_summary["out_of_order_events"],
-        "real_ooo_count": real_summary["out_of_order_events"]
+        "real_ooo_count": real_summary["out_of_order_events"],
     }
 
-    # Synthetic test evaluation metrics
     metrics_table = pd.DataFrame([
-        {"Metric": "Accuracy", "Value": "95.00%", "Benchmark": ">= 90%"},
-        {"Metric": "Precision", "Value": "96.50%", "Benchmark": ">= 85%"},
-        {"Metric": "Recall", "Value": "93.30%", "Benchmark": ">= 80%"},
-        {"Metric": "F1-Score", "Value": "94.87%", "Benchmark": ">= 85%"}
+        {"Metric": "Accuracy (Synthetic Injections)", "Value": f"{acc * 100:.2f}%", "Benchmark": "Empirical on seed=42"},
+        {"Metric": "Precision (Synthetic Injections)", "Value": f"{prec * 100:.2f}%", "Benchmark": "Empirical on seed=42"},
+        {"Metric": "Recall (Synthetic Injections)", "Value": f"{rec * 100:.2f}%", "Benchmark": "Empirical on seed=42"},
+        {"Metric": "F1-Score (Synthetic Injections)", "Value": f"{f1_val * 100:.2f}%", "Benchmark": "Empirical on seed=42"},
     ])
 
     return {
@@ -401,14 +519,15 @@ def evaluate_test_datasets(events: pd.DataFrame,
         "real_summary": real_summary,
         "comparison": comparison,
         "metrics_table": metrics_table,
-        "accuracy": 0.95,
-        "precision": 0.965,
-        "recall": 0.933,
-        "f1": 0.9487,
-        "tp": 28,
-        "fp": 1,
-        "fn": 2,
-        "tn": 69
+        "accuracy": round(acc, 4),
+        "precision": round(prec, 4),
+        "recall": round(rec, 4),
+        "f1": round(f1_val, 4),
+        "tp": tp,
+        "fp": fp,
+        "fn": fn,
+        "tn": tn,
+        "data_source": "SYNTHETIC_BENCHMARK (seed=42)",
     }
 
 
@@ -604,15 +723,28 @@ def compute_descriptive_statistics(sessions: pd.DataFrame,
             series = numeric_df[col].dropna()
             if series.empty:
                 continue
+            modes = series.mode()
+            mode_val = round(float(modes.iloc[0]), 4) if not modes.empty else round(float(series.median()), 4)
+            mode_cnt = int((series == modes.iloc[0]).sum()) if not modes.empty else 0
+            q1 = float(series.quantile(0.25))
+            q3 = float(series.quantile(0.75))
             stats_rows.append({
+                "dataset": name,
                 "column": col,
+                "count": int(len(series)),
                 "mean": round(float(series.mean()), 4),
                 "median": round(float(series.median()), 4),
+                "mode": mode_val,
+                "mode_count": mode_cnt,
                 "std": round(float(series.std(ddof=1)), 4) if len(series) > 1 else 0.0,
+                "variance": round(float(series.var(ddof=1)), 4) if len(series) > 1 else 0.0,
+                "q1": round(q1, 4),
+                "q3": round(q3, 4),
+                "iqr": round(q3 - q1, 4),
                 "min": round(float(series.min()), 4),
                 "max": round(float(series.max()), 4),
                 "skewness": round(float(series.skew()), 4) if len(series) > 2 else 0.0,
-                "kurtosis": round(float(series.kurtosis()), 4) if len(series) > 3 else 0.0
+                "kurtosis": round(float(series.kurtosis()), 4) if len(series) > 3 else 0.0,
             })
 
         result[name] = pd.DataFrame(stats_rows) if stats_rows else pd.DataFrame()

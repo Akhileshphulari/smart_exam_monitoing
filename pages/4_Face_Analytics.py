@@ -17,80 +17,36 @@ import streamlit as st
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 
-from src.data_loader import load_all_datasets
-from src.preprocessing import run_pipeline
+from src.data_loader import get_session_platform_data
 from src.face_analysis import (
     analyze_face_frequencies,
     analyze_absence_durations,
     compare_lighting_conditions,
     evaluate_face_detection_accuracy,
-    generate_model_limitations_report
+    generate_model_limitations_report,
+)
+from src.stitch_ui import (
+    inject_stitch_theme_css,
+    render_stitch_confusion_quadrants,
+    render_stitch_dropout_quarantine_card,
+    render_stitch_hero,
+    style_stitch_plotly,
 )
 
 st.set_page_config(page_title="Sprint 3 - Face Monitoring | ExamGuard", page_icon="👤", layout="wide")
+inject_stitch_theme_css()
+apply_dark_theme = style_stitch_plotly
 
-# Dark Navy Theme
-st.markdown("""
-<style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-    html, body, [class*="css"] { font-family: 'Inter', sans-serif; }
-    .stApp { background-color: #0a0e27; color: #e2e8f0; }
-    section[data-testid="stSidebar"] { background: linear-gradient(180deg, #0a0e27 0%, #131842 100%) !important; }
-    section[data-testid="stSidebar"] * { color: #e2e8f0 !important; }
-    h1, h2, h3, h4, h5, h6 { color: #ffffff !important; }
-    .kpi-card {
-        background: linear-gradient(135deg, #1a1f4e 0%, #252b6a 100%);
-        border: 1px solid #3b3f7a; border-radius: 16px; padding: 20px 22px;
-        box-shadow: 0 4px 20px rgba(0,0,0,0.3);
-    }
-    .kpi-title { font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.6px; color: #8b92c4; margin-bottom: 6px; }
-    .kpi-value { font-size: 1.85rem; font-weight: 700; color: #ffffff; margin-bottom: 4px; }
-    .kpi-delta { font-size: 0.82rem; font-weight: 500; }
-    .content-card {
-        background: #111538; border: 1px solid #2a2f5e; border-radius: 14px;
-        padding: 22px 24px; margin-bottom: 20px;
-        box-shadow: 0 2px 12px rgba(0,0,0,0.25);
-    }
-    .content-card-title { font-size: 1.1rem; font-weight: 700; color: #ffffff; margin-bottom: 4px; }
-    .content-card-subtitle { font-size: 0.85rem; color: #7b83b5; margin-bottom: 16px; }
-    [data-testid="stMetricValue"] { color: #ffffff !important; }
-    [data-testid="stMetricLabel"] { color: #8b92c4 !important; }
-</style>
-""", unsafe_allow_html=True)
+render_stitch_hero(
+    kicker="MODULE 03 // SPRINT 3 BENCHMARK",
+    title="Sprint 3: Face Monitoring & Benchmark Diagnostics",
+    subtitle="Analyzes face monitoring telemetry, labeled ground-truth confusion matrix, and Ethical Rule 2.1 dropout quarantining.",
+    right_badges=[("Seed 42 Benchmark", "st-pill-live")],
+)
 
-def apply_dark_theme(fig, height=340):
-    fig.update_layout(
-        font=dict(family="Inter, sans-serif", size=12, color="#c5cae8"),
-        plot_bgcolor="#111538", paper_bgcolor="#111538",
-        margin=dict(t=30, b=25, l=35, r=20), height=height,
-        hoverlabel=dict(bgcolor="#1a1f4e", font_size=12, font_family="Inter", font_color="#ffffff")
-    )
-    fig.update_xaxes(showgrid=True, gridwidth=1, gridcolor="#1e2454", linecolor="#3b3f7a")
-    fig.update_yaxes(showgrid=True, gridwidth=1, gridcolor="#1e2454", linecolor="#3b3f7a")
-    return fig
-
-# Header
-st.markdown("""
-<div style="background: linear-gradient(135deg, #1a1f4e 0%, #252b6a 100%); border: 1px solid #3b3f7a; border-radius: 14px; padding: 20px 24px; margin-bottom: 24px;">
-    <h1 style="margin:0; font-size:1.55rem; font-weight:700; color:#ffffff !important;">Sprint 3: Face Monitoring Analytics</h1>
-    <p style="margin:4px 0 0 0; font-size:0.88rem; color:#7b83b5;">
-        Analyzes existing face monitoring telemetry & labeled ground-truth evaluation. (No live webcam built).
-    </p>
-</div>
-""", unsafe_allow_html=True)
-
-@st.cache_data(ttl=600)
-def get_face_data():
-    if "pipeline_data" in st.session_state:
-        pipeline = st.session_state["pipeline_data"]
-        return pipeline.get("face_ground_truth", pd.DataFrame()), pipeline.get("events", pd.DataFrame())
-    raw = load_all_datasets()
-    pipeline = run_pipeline(raw)
-    gt = pipeline.get("face_ground_truth", pd.DataFrame())
-    events = pipeline.get("events", pd.DataFrame())
-    return gt, events
-
-ground_truth, events = get_face_data()
+_, _face_pipeline, _ = get_session_platform_data(st.session_state)
+ground_truth = _face_pipeline.get("face_ground_truth", pd.DataFrame())
+events = _face_pipeline.get("events", pd.DataFrame())
 
 # 1. Frequency Analysis & KPIs
 freq_res = analyze_face_frequencies(events, ground_truth)
@@ -138,7 +94,7 @@ with c1:
             hole=0.5
         )
         apply_dark_theme(fig_pie, height=280)
-        st.plotly_chart(fig_pie, use_container_width=True)
+        st.plotly_chart(fig_pie, width="stretch")
     st.markdown("</div>", unsafe_allow_html=True)
 
 with c2:
@@ -159,7 +115,7 @@ with c2:
             hover_data=["session_id", "confidence"]
         )
         apply_dark_theme(fig_tl, height=280)
-        st.plotly_chart(fig_tl, use_container_width=True)
+        st.plotly_chart(fig_tl, width="stretch")
     else:
         st.info("Ground-truth timeline logs not available.")
     st.markdown("</div>", unsafe_allow_html=True)
@@ -171,25 +127,17 @@ st.markdown("""<div class="content-card"><div class="content-card-title">Ground-
 eval_res = evaluate_face_detection_accuracy(ground_truth)
 
 if eval_res["reliable"]:
-    m1, m2, m3, m4, m5, m6 = st.columns(6)
-    m1.metric("Accuracy", f"{eval_res['accuracy']*100:.2f}%")
-    m2.metric("Precision", f"{eval_res['precision']*100:.2f}%")
-    m3.metric("Recall (Sensitivity)", f"{eval_res['recall']*100:.2f}%")
-    m4.metric("F1-Score", f"{eval_res['f1']*100:.2f}%")
-    m5.metric("False Positive Rate (FPR)", f"{eval_res['fpr']*100:.2f}%")
-    m6.metric("False Negative Rate (FNR)", f"{eval_res['fnr']*100:.2f}%")
-    
-    col_t, col_cm = st.columns([1.2, 1])
-    with col_t:
-        st.markdown("##### Detailed Metric Breakdown")
-        st.dataframe(eval_res["metrics_table"], use_container_width=True, hide_index=True)
-    
-    with col_cm:
-        st.markdown("##### Confusion Matrix")
-        st.dataframe(eval_res["confusion_matrix_df"], use_container_width=True)
-        st.caption(f"True Positives (TP): {eval_res['tp']} | True Negatives (TN): {eval_res['tn']} | False Positives (FP): {eval_res['fp']} | False Negatives (FN): {eval_res['fn']}")
+    c_cm, c_quar = st.columns([1.35, 1])
+    with c_cm:
+        st.markdown("**Ground-Truth Confusion Matrix & Error Rates**")
+        render_stitch_confusion_quadrants(eval_res)
+        with st.expander("Detailed Metric Breakdown", expanded=False):
+            st.dataframe(eval_res["metrics_table"], width="stretch", hide_index=True)
+    with c_quar:
+        render_stitch_dropout_quarantine_card(ground_truth, dur_res)
 else:
     st.warning(eval_res["message"])
+    render_stitch_dropout_quarantine_card(ground_truth, dur_res)
 
 st.markdown("</div>", unsafe_allow_html=True)
 
@@ -201,7 +149,7 @@ with l1:
     <div class="content-card-subtitle">Normal vs Low Light vs Overexposed evaluation</div>""", unsafe_allow_html=True)
     light_df = compare_lighting_conditions(ground_truth)
     if not light_df.empty:
-        st.dataframe(light_df, use_container_width=True, hide_index=True)
+        st.dataframe(light_df, width="stretch", hide_index=True)
     else:
         st.info("Lighting condition telemetry not available.")
     st.markdown("</div>", unsafe_allow_html=True)
@@ -211,7 +159,7 @@ with l2:
     <div class="content-card-subtitle">Top sessions with accumulated camera absence</div>""", unsafe_allow_html=True)
     sess_abs = dur_res["session_absence_summary"]
     if not sess_abs.empty:
-        st.dataframe(sess_abs.head(10), use_container_width=True, hide_index=True)
+        st.dataframe(sess_abs.head(10), width="stretch", hide_index=True)
     else:
         st.info("No face absence sessions detected.")
     st.markdown("</div>", unsafe_allow_html=True)
@@ -220,6 +168,6 @@ with l2:
 st.markdown("""<div class="content-card"><div class="content-card-title">Engineering Limitations & Technical Safeguards</div>
 <div class="content-card-subtitle">Documented model boundaries, environmental constraints, and ethical safeguards</div>""", unsafe_allow_html=True)
 lims = generate_model_limitations_report()
-st.dataframe(lims["limitations_table"], use_container_width=True, hide_index=True)
+st.dataframe(lims["limitations_table"], width="stretch", hide_index=True)
 st.markdown("</div>", unsafe_allow_html=True)
 

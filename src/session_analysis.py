@@ -5,9 +5,8 @@ Implements session duration metrics, event aggregations, candidate summaries,
 data type validation, and missing-data statistics.
 """
 
-from typing import Dict, Tuple
+from typing import Dict
 import pandas as pd
-import numpy as np
 
 
 def compute_session_metrics(sessions: pd.DataFrame, events: pd.DataFrame, scores: pd.DataFrame) -> pd.DataFrame:

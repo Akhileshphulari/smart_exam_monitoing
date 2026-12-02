@@ -7,7 +7,6 @@ and hourly distribution patterns across the examination session logs.
 
 from typing import Dict
 import pandas as pd
-import numpy as np
 
 
 def analyze_event_distributions(events: pd.DataFrame) -> Dict:
@@ -35,21 +34,28 @@ def analyze_event_distributions(events: pd.DataFrame) -> Dict:
     raw_counts.columns = ["event_type", "count"]
     raw_counts["percentage"] = (raw_counts["count"] / total * 100).round(2)
     
-    # Specific requested frequency targets
-    tab_switch_cnt = int((df["event_type"] == "tab_switch").sum())
-    focus_lost_cnt = int((df["event_type"] == "focus_lost").sum())
-    face_absent_cnt = int((df["event_type"].isin(["face_absent", "face_not_visible"])).sum())
-    reconnect_cnt = int((df["event_type"].isin(["reconnect", "reconnection"])).sum())
-    normal_cnt = int((df["event_type"] == "normal_activity").sum())
-    
+    # Specific requested frequency targets (supports both normalized and raw external aliases)
+    ev_lower = df["event_type"].astype(str).str.lower().str.strip()
+    tab_switch_cnt = int(ev_lower.isin(["tab_switch", "tab_switching"]).sum())
+    focus_lost_cnt = int(ev_lower.isin(["focus_lost", "looking_away", "window_blur"]).sum())
+    face_absent_cnt = int(ev_lower.isin(["face_absent", "face_not_visible", "left_seat"]).sum())
+    reconnect_cnt = int(ev_lower.isin(["reconnect", "reconnection"]).sum())
+    audio_cnt = int(ev_lower.isin(["audio_detected", "talking", "audio_anomaly"]).sum())
+    multi_face_cnt = int(ev_lower.isin(["multiple_faces", "multiple_persons", "multi_face"]).sum())
+    device_cnt = int(ev_lower.isin(["unauthorized_device", "phone_detected"]).sum())
+    normal_cnt = int(ev_lower.isin(["normal_activity", "normal"]).sum())
+
     specific_metrics = [
         {"Event Category": "Normal Activity Frequency", "Count": normal_cnt, "Percentage": f"{round(normal_cnt/total*100, 2)}%", "Severity Tier": "Tier 0 (Normal)"},
         {"Event Category": "Tab Switch Frequency", "Count": tab_switch_cnt, "Percentage": f"{round(tab_switch_cnt/total*100, 2)}%", "Severity Tier": "Tier 1 (Warning)"},
         {"Event Category": "Focus Lost Frequency", "Count": focus_lost_cnt, "Percentage": f"{round(focus_lost_cnt/total*100, 2)}%", "Severity Tier": "Tier 1 (Warning)"},
+        {"Event Category": "Audio Detected Frequency", "Count": audio_cnt, "Percentage": f"{round(audio_cnt/total*100, 2)}%", "Severity Tier": "Tier 1 (Warning)"},
         {"Event Category": "Face Absent / Invisibility Frequency", "Count": face_absent_cnt, "Percentage": f"{round(face_absent_cnt/total*100, 2)}%", "Severity Tier": "Tier 2 (Critical)"},
-        {"Event Category": "Reconnection Frequency", "Count": reconnect_cnt, "Percentage": f"{round(reconnect_cnt/total*100, 2)}%", "Severity Tier": "Tier 1 (Technical)"}
+        {"Event Category": "Multiple Faces Frequency", "Count": multi_face_cnt, "Percentage": f"{round(multi_face_cnt/total*100, 2)}%", "Severity Tier": "Tier 2 (Critical)"},
+        {"Event Category": "Unauthorized Device Frequency", "Count": device_cnt, "Percentage": f"{round(device_cnt/total*100, 2)}%", "Severity Tier": "Tier 2 (Critical)"},
+        {"Event Category": "Reconnection Frequency", "Count": reconnect_cnt, "Percentage": f"{round(reconnect_cnt/total*100, 2)}%", "Severity Tier": "Tier 0/1 (Technical)"},
     ]
-    
+
     return {
         "total_events": total,
         "frequency_table": raw_counts,
@@ -57,9 +63,12 @@ def analyze_event_distributions(events: pd.DataFrame) -> Dict:
         "specific_counts": {
             "tab_switch": tab_switch_cnt,
             "focus_lost": focus_lost_cnt,
+            "audio_detected": audio_cnt,
             "face_absent": face_absent_cnt,
+            "multiple_faces": multi_face_cnt,
+            "unauthorized_device": device_cnt,
             "reconnect": reconnect_cnt,
-            "normal_activity": normal_cnt
+            "normal_activity": normal_cnt,
         }
     }
 

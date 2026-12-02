@@ -1,0 +1,14 @@
+dataset,role,rows,cols,total_null_cells,null_columns,pseudo_null_cells,whitespace_issues,exact_duplicate_rows,normalized_duplicate_rows,pk_duplicate_count,datetime_string_cols,unparseable_datetime_values,numeric_parse_failures,negative_numeric_values
+data/candidates.csv,Primary,100,2,0,None,0,0,0,0,0,0,0,0,0
+data/sessions.csv,Primary,100,7,1,end_time (1),0,0,0,0,0,2,0,0,0
+data/events.csv,Primary,452,7,0,None,0,0,0,0,0,1,0,0,0
+data/scores.csv,Primary,100,2,0,None,0,0,0,0,0,0,0,0,0
+data/risk.csv,Primary,100,2,0,None,0,0,0,0,0,0,0,0,0
+data/ai_report_metadata.csv,Primary,100,4,0,None,0,0,0,0,0,0,0,0,0
+data/face_monitoring_ground_truth.csv,Primary,298,9,0,None,0,0,0,0,0,1,0,0,0
+data/external/candidates.csv,Reference,100,6,0,None,0,0,0,0,0,0,0,0,0
+data/external/sessions.csv,Reference,150,6,0,None,0,0,0,0,0,1,0,0,0
+data/external/events.csv,Reference,3747,7,2737,confidence (2737),0,0,0,0,0,1,0,0,0
+data/external/scores.csv,Reference,150,6,0,None,0,0,0,0,0,0,0,0,0
+data/external/risk_data.csv,Reference,150,6,0,None,0,0,0,0,0,0,0,0,0
+data/external/ai_reports.csv,Reference,150,6,0,None,0,0,0,0,0,0,0,0,0

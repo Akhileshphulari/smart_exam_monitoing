@@ -160,11 +160,14 @@ def compute_risk_scores(
         ])
 
     df = sessions[["session_id", "candidate_id"]].copy()
+    df["session_id"] = df["session_id"].astype(str).str.strip()
+    df["candidate_id"] = df["candidate_id"].astype(str).str.strip()
 
     # ----- Raw indicator extraction per session -----
 
     if not events.empty and "session_id" in events.columns and "event_type" in events.columns:
         ev = events.copy()
+        ev["session_id"] = ev["session_id"].astype(str).str.strip()
 
         # Tab switches
         tab_counts = (
@@ -190,10 +193,13 @@ def compute_risk_scores(
             .rename("raw_face_absences")
         )
 
-        # Unusual events: everything that is NOT normal_activity / reconnect / reconnection
-        normal_types = {"normal_activity", "reconnect", "reconnection"}
+        # Unusual events: exclude baseline heartbeats and technical camera/network gaps (never treat hardware gaps as misconduct)
+        non_misconduct_types = {
+            "normal_activity", "normal", "reconnect", "reconnection",
+            "camera_missing", "webcam_offline", "camera_unavailable", "detection_unavailable",
+        }
         unusual_counts = (
-            ev[~ev["event_type"].isin(normal_types)]
+            ev[~ev["event_type"].isin(non_misconduct_types)]
             .groupby("session_id")
             .size()
             .rename("raw_unusual_events")
@@ -215,7 +221,8 @@ def compute_risk_scores(
 
     # ----- Session data quality indicator -----
     # Proportion of null cells in the original session row (0 = perfect, 1 = all missing)
-    session_nulls = sessions.set_index("session_id").isnull().sum(axis=1)
+    sess_indexed = sessions.assign(session_id=sessions["session_id"].astype(str).str.strip()).set_index("session_id")
+    session_nulls = sess_indexed.isnull().sum(axis=1)
     session_total_cols = sessions.shape[1]
     quality_series = (session_nulls / session_total_cols * 100).rename("raw_data_quality_gaps")
     quality_series = quality_series.round(2)

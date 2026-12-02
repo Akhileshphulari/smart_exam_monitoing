@@ -12,45 +12,22 @@ import streamlit as st
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 
-from src.data_loader import load_all_datasets, get_dataset_summary, get_column_profiles, validate_uploaded_csv
+from src.data_loader import get_session_platform_data, get_dataset_summary, get_column_profiles, validate_uploaded_csv
+from src.stitch_ui import inject_stitch_theme_css, render_stitch_hero, render_stitch_schema_harmonization_grid
 
 st.set_page_config(page_title="Dataset Explorer | ExamGuard", page_icon="📁", layout="wide")
+inject_stitch_theme_css()
 
-# Dark Navy Theme
-st.markdown("""
-<style>
-    .stApp { background-color: #0a0e27; color: #e2e8f0; }
-    section[data-testid="stSidebar"] { background: linear-gradient(180deg, #0a0e27 0%, #131842 100%) !important; }
-    section[data-testid="stSidebar"] * { color: #e2e8f0 !important; }
-    h1, h2, h3, h4, h5, h6 { color: #ffffff !important; }
-    .content-card {
-        background: #111538; border: 1px solid #2a2f5e; border-radius: 14px;
-        padding: 22px 24px; margin-bottom: 20px;
-    }
-    .content-card-title { font-size: 1.1rem; font-weight: 700; color: #ffffff; margin-bottom: 4px; }
-    .content-card-subtitle { font-size: 0.85rem; color: #7b83b5; margin-bottom: 16px; }
-    .kpi-card {
-        background: linear-gradient(135deg, #1a1f4e 0%, #252b6a 100%);
-        border: 1px solid #3b3f7a; border-radius: 16px; padding: 18px 20px;
-    }
-    .kpi-title { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; color: #8b92c4; margin-bottom: 4px; }
-    .kpi-value { font-size: 1.5rem; font-weight: 700; color: #ffffff; }
-    [data-testid="stMetricValue"] { color: #ffffff !important; }
-    [data-testid="stMetricLabel"] { color: #8b92c4 !important; }
-</style>
-""", unsafe_allow_html=True)
-
-st.markdown("# Dataset Explorer")
-st.markdown("*Load, profile, and explore all examination monitoring datasets*")
+render_stitch_hero(
+    kicker="MODULE 01 & 02 // INGESTION HARMONIZER",
+    title="Dataset Explorer & CSV Ingestion Harmonizer",
+    subtitle="6-CSV schema harmonization matrix, referential integrity pipeline, and interactive column profiler.",
+    right_badges=[("Synced Telemetry", "st-pill-cyan")],
+)
 
 # ---------- Load datasets ----------
-@st.cache_data(ttl=600)
-def load_data():
-    if "raw_data" in st.session_state:
-        return st.session_state["raw_data"]
-    return load_all_datasets()
-
-datasets = load_data()
+datasets, _, _audit = get_session_platform_data(st.session_state)
+render_stitch_schema_harmonization_grid(datasets, _audit)
 
 # ---------- Dataset Selector ----------
 dataset_names = {
@@ -91,7 +68,12 @@ with col2:
     <div class="content-card-subtitle">Showing loaded data from CSV files</div>""", unsafe_allow_html=True)
     
     if not df.empty:
-        st.dataframe(df, use_container_width=True, hide_index=True, height=400)
+        if len(df) > 200:
+            show_all = st.checkbox(f"Show all {len(df):,} rows (preview: first 200)", value=False)
+            preview_df = df if show_all else df.head(200)
+        else:
+            preview_df = df
+        st.dataframe(preview_df, width="stretch", hide_index=True, height=400)
     else:
         st.warning(f"Dataset '{selected_key}' is empty or not found.")
     st.markdown("</div>", unsafe_allow_html=True)
@@ -103,13 +85,13 @@ st.markdown("""<div class="content-card"><div class="content-card-title">Column 
 if not df.empty:
     profiles = get_column_profiles(df)
     if not profiles.empty:
-        st.dataframe(profiles, use_container_width=True, hide_index=True)
+        st.dataframe(profiles, width="stretch", hide_index=True)
     
     # Numerical columns: show describe()
     num_cols = df.select_dtypes(include=["number"]).columns.tolist()
     if num_cols:
         st.markdown("##### Numerical Column Statistics")
-        st.dataframe(df[num_cols].describe().round(2), use_container_width=True)
+        st.dataframe(df[num_cols].describe().round(2), width="stretch")
     
     # Categorical columns: show value counts
     cat_cols = df.select_dtypes(exclude=["number"]).columns.tolist()
@@ -119,7 +101,7 @@ if not df.empty:
         if selected_cat:
             vc = df[selected_cat].value_counts().head(20).reset_index()
             vc.columns = [selected_cat, "Count"]
-            st.dataframe(vc, use_container_width=True, hide_index=True)
+            st.dataframe(vc, width="stretch", hide_index=True)
 else:
     st.info("Select a dataset to view profiling.")
 st.markdown("</div>", unsafe_allow_html=True)
@@ -141,12 +123,12 @@ if uploaded_file is not None:
         uk3.metric("Missing %", f"{up_summary['missing_pct']}%")
         uk4.metric("Duplicates", up_summary["duplicate_rows"])
         
-        st.dataframe(result, use_container_width=True, hide_index=True, height=300)
+        st.dataframe(result, width="stretch", hide_index=True, height=300)
         
         up_profiles = get_column_profiles(result)
         if not up_profiles.empty:
             st.markdown("##### Uploaded File Column Profiles")
-            st.dataframe(up_profiles, use_container_width=True, hide_index=True)
+            st.dataframe(up_profiles, width="stretch", hide_index=True)
     else:
         st.error(result)
 

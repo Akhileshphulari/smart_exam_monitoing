@@ -1,0 +1,12 @@
+dataset,event_type_raw,raw_event_count,identical_payload_repeats,same_ts_type_repeats,repeated_heartbeat_count,unique_payload_count,unique_ts_type_count
+data/events.csv (Primary),face_not_visible,55,0,0,0,55,55
+data/events.csv (Primary),focus_lost,93,0,0,0,93,93
+data/events.csv (Primary),normal_activity,164,0,0,0,164,164
+data/events.csv (Primary),reconnect,27,0,0,0,27,27
+data/events.csv (Primary),tab_switch,113,0,0,0,113,113
+data/external/events.csv (Reference),left_seat,129,0,1,0,129,128
+data/external/events.csv (Reference),looking_away,568,0,6,0,568,562
+data/external/events.csv (Reference),multiple_persons,67,0,0,0,67,67
+data/external/events.csv (Reference),normal,2737,174,174,174,2563,2563
+data/external/events.csv (Reference),phone_detected,66,0,0,0,66,66
+data/external/events.csv (Reference),talking,180,0,0,0,180,180

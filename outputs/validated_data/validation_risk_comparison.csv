@@ -1,0 +1,9 @@
+metric,primary_data_risk,reference_external_risk
+Dataset Role,Primary Project Dataset (data/risk.csv + data/scores.csv),Reference External Dataset (data/external/risk_data.csv + scores.csv)
+Total Evaluated Sessions,100,150
+Integrity Score Range (Min / Median / Mean / Max),45.0 / 67.0 / 69.41 / 100.0,42.4 / 70.3 / 69.20 / 98.6
+Observed Risk Labels (Normalized),"{'High': 44, 'Medium': 32, 'Low': 24}","{'Medium': 103, 'Low': 31, 'High': 16} (raw 'Moderate' -> 'Medium')"
+Effective High/Medium/Low Score Threshold,"High < 65, Medium 65–79.9, Low >= 80 (+ S010 exception)","High < 50, Medium 50–79.9, Low >= 80"
+"Baseline Cutoff Spec Match (<65 / [65,80) / >=80)",99/100 match (1 exception: S010),112/150 match (38 Moderate sessions in 50–64.8 differ)
+"Sprint 5 Cutoff Spec Match (<50 / [50,80) / >=80)",64/100 match (36 High sessions in 50–69.4 differ),150/150 exact match (0 mismatches)
+Weighted Behavioral Model Agreement (src/risk_analysis.py),24/100 exact tier matches,51/150 exact tier matches
